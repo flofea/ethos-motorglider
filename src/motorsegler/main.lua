@@ -184,16 +184,12 @@ local PAL = {
             line={36,70,80},  up={182,242,60},     down={255,112,89}, motor={255,193,59},
             bad={255,112,89}, warn={255,193,59},   best={182,242,60}, bar={76,127,134},
             phase={92,211,242}, tile={12,50,60}, idle={27,72,83},
-            speed={190,150,255}, land={190,200,203}, power={214,36,40}, powerTile={140,20,26},
-            powerArc={236,130,130}, white={255,255,255},
-            powerGhost={201,106,110} },
+            speed={190,150,255}, land={190,200,203}, power={255,112,89} },
   light = { bg={255,255,255}, panel={230,239,239}, fg={7,27,34},      mute={68,97,106},
             line={195,211,212}, up={124,203,28},   down={255,106,80}, motor={229,154,0},
             bad={191,44,23},  warn={143,86,0},     best={62,122,0},   bar={140,170,175},
             phase={60,180,214}, tile={213,228,229}, idle={176,199,202},
-            speed={168,126,245}, land={150,162,166}, power={214,36,40}, powerTile={170,24,30},
-            powerArc={240,150,150}, white={255,255,255},
-            powerGhost={214,120,124} },
+            speed={168,126,245}, land={150,162,166}, power={255,106,80} },
 }
 local INK = {7,27,34}      -- Schrift auf farbigen Flächen, in beiden Varianten dunkel
 
@@ -420,17 +416,17 @@ local function paintPhase(name, running, locked, c)
   local kind = phaseKind(name)
   local power = kind == "power"
   local head = c[PHASE_COLOR[kind]]
-  local headText = (power and c.white) or (kind == "normal" and c.fg) or c.ink
-  rect(604, 340, 196, 140, power and c.powerTile or c.tile)
+  local headText = kind == "normal" and c.fg or c.ink
+  rect(604, 340, 196, 140, c.tile)
   rect(604, 300, 196, 40, head)
   phaseTitle(name, headText)
   if power and locked then              -- Phase will Motor, aber er ist gesperrt
-    propeller(false, c.powerGhost)
-    stamp("lock", 618, 344, c.white)
-    text(702, 472, "@i18n(flight.motor_locked)@", D.unit, c.white, CENTERED)
+    propeller(false, c.idle)
+    stamp("lock", 618, 344, c.fg)
+    text(702, 472, "@i18n(flight.motor_locked)@", D.unit, c.fg, CENTERED)
   elseif power then
-    propeller(running, c.white)
-    if running then stamp("power_a", 618, 344, c.powerArc) end
+    propeller(running, running and c.fg or c.mute)
+    if running then stamp("power_a", 618, 344, c.power) end
   else
     stamp(kind .. "_a", 618, 344, kind == "normal" and c.phase or head)
     stamp(kind .. "_w", 618, 344, c.fg)
@@ -442,16 +438,16 @@ end
 local function paintEngine(name, e, c)
   local kind = phaseKind(name)
   local warn = e.run and e.pos < 0.98
-  local lit  = e.run or warn
-  local bg   = warn and c.power or (e.run and c.powerTile) or c.tile
-  local fg   = lit and c.white or c.fg
+  -- Nur die Warnung färbt die ganze Kachel; "läuft" zeigen Drehung, Bögen und Farbe
+  local bg   = warn and c.power or c.tile
+  local fg   = warn and c.ink or c.fg
   rect(604, 340, 196, 140, bg)
   if warn then
     rect(604, 300, 196, 40, c.ink)
     phaseTitle(name, c.motor)
   else
     rect(604, 300, 196, 40, c[PHASE_COLOR[kind]])
-    phaseTitle(name, (kind == "power" and c.white) or (kind == "normal" and c.fg) or c.ink)
+    phaseTitle(name, kind == "normal" and c.fg or c.ink)
   end
   local k  = D.compact and 0.66 or 1
   local x0 = X(604) + (D.compact and 31 or 0)
@@ -462,19 +458,19 @@ local function paintEngine(name, e, c)
   end
   if e.pos > 0 then
     local cy  = 122 - 75 * e.pos
-    local col = (lit and c.white) or (e.move ~= 0 and c.motor) or c.mute
+    local col = (e.run and fg) or (e.move ~= 0 and c.motor) or c.mute
     -- alles unterhalb der Tragfläche steckt im Rumpf
     lcd.setClipping(x0, y0, math.floor(196 * k), math.floor(106 * k))
     put("rad" .. (e.run and math.floor(now() * 10) % 3 or 0), 98 - 31, cy - 31, col)
     lcd.color(col)
     lcd.drawFilledRectangle(math.floor(x0 + 94.5 * k), math.floor(y0 + (cy + 28) * k), math.max(3, math.floor(7 * k)), math.max(1, math.floor((78 - cy) * k)))
-    if e.run and not warn then put("bogen", 98 - 42, cy - 42, c.powerArc) end
+    if e.run and not warn then put("bogen", 98 - 42, cy - 42, c.power) end
     if e.move ~= 0 and not warn then put(e.move > 0 and "pfeil_auf" or "pfeil_ab", 98 - 18, cy - 48, c.motor) end
     lcd.setClipping()
   end
   put("haube", 0, 0, bg)
   put("flieger", 0, 0, fg)
-  if warn then put("achtung", 158, 8, c.motor)
+  if warn then put("achtung", 158, 8, c.ink)
   elseif e.locked and e.pos == 0 then stamp("lock", 618, D.compact and 336 or 328, fg) end
 end
 
