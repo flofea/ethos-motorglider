@@ -1,0 +1,96 @@
+{
+  "project": {
+    "name": "Motorglider"
+  },
+  "format": {
+    "decimal": ".",
+    "date": "%d/%m"
+  },
+  "mask": {
+    "band": "bandtext_en",
+    "armed": "scharf_en",
+    "locked": "gesperrt_en"
+  },
+  "widget": {
+    "flight": "Motorglider Flight",
+    "history": "Motorglider History"
+  },
+  "flight": {
+    "vario": "VARIO",
+    "altitude": "ALTITUDE",
+    "last3": "last 3 min",
+    "distance": "DISTANCE",
+    "gain": "GAIN",
+    "max": "MAX",
+    "speed": "SPEED",
+    "time": "AIR TIME",
+    "best": "BEST",
+    "best_climb": "BEST CLIMB",
+    "receiver": "RECEIVER",
+    "signal": "SIGNAL",
+    "battery": "BATT",
+    "reserve": "Reserve ",
+    "cell": "CELL",
+    "motor": "MOTOR",
+    "motor_locked": "Motor locked",
+    "demo": "DEMO",
+    "tilt": "Tilt to launch",
+    "not_real": "not real values"
+  },
+  "phase": {
+    "thermal": "Thermal",
+    "power": "Power",
+    "cruise": "Cruise",
+    "landing": "Landing",
+    "launch": "Launch"
+  },
+  "config": {
+    "auto": "Auto",
+    "dark": "Dark",
+    "light": "Light",
+    "drive": "Propulsion",
+    "none": "None",
+    "motor": "Motor",
+    "retract": "Retractable engine",
+    "gps": "GPS",
+    "yes": "Yes",
+    "no": "No",
+    "vario": "Vario",
+    "altitude": "Altitude",
+    "speed": "Speed",
+    "distance": "Distance",
+    "flight_timer": "Flight timer",
+    "receiver": "Receiver voltage",
+    "signal": "Signal",
+    "battery": "Battery %",
+    "reserve": "Reserve",
+    "cell": "Cell voltage",
+    "motor_source": "Motor (channel/switch/current)",
+    "motor_on": "Motor on above",
+    "armed": "Motor armed (e.g. logic switch)",
+    "motor_timer": "Motor timer",
+    "extend": "Extend engine",
+    "time_out": "Extend time",
+    "time_in": "Retract time",
+    "green": "Vario green from",
+    "red": "Vario red from",
+    "colors": "Colors",
+    "demo": "Demo",
+    "off": "Off",
+    "manual": "Manual",
+    "demo_vario": "Manual demo: vario",
+    "demo_speed": "Manual demo: speed"
+  },
+  "history": {
+    "flights": "FLIGHTS",
+    "best_alt": "BEST ALT",
+    "best_speed": "BEST SPEED",
+    "empty": "No flights saved yet",
+    "empty_hint": "Your flight appears here after the first landing.",
+    "date": "DATE",
+    "duration": "TIME",
+    "altitude": "ALT m",
+    "starts": "ST.",
+    "battery": "BATT %"
+  }
+}

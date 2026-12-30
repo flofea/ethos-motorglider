@@ -1,0 +1,96 @@
+{
+  "project": {
+    "name": "Motorsegler"
+  },
+  "format": {
+    "decimal": ",",
+    "date": "%d.%m."
+  },
+  "mask": {
+    "band": "bandtext",
+    "armed": "scharf",
+    "locked": "gesperrt"
+  },
+  "widget": {
+    "flight": "Motorsegler Flug",
+    "history": "Motorsegler Historie"
+  },
+  "flight": {
+    "vario": "VARIO",
+    "altitude": "HÖHE",
+    "last3": "letzte 3 min",
+    "distance": "DISTANZ",
+    "gain": "GEWINN",
+    "max": "MAX",
+    "speed": "SPEED",
+    "time": "FLUGZEIT",
+    "best": "BEST",
+    "best_climb": "BEST STEIGEN",
+    "receiver": "EMPFÄNGER",
+    "signal": "SIGNAL",
+    "battery": "AKKU",
+    "reserve": "Reserve ",
+    "cell": "ZELLE",
+    "motor": "MOTOR",
+    "motor_locked": "Motor gesperrt",
+    "demo": "DEMO",
+    "tilt": "Kippen zum Start",
+    "not_real": "keine echten Werte"
+  },
+  "phase": {
+    "thermal": "Thermik",
+    "power": "Power",
+    "cruise": "Cruise",
+    "landing": "Landing",
+    "launch": "Start"
+  },
+  "config": {
+    "auto": "Auto",
+    "dark": "Dunkel",
+    "light": "Hell",
+    "drive": "Antrieb",
+    "none": "Ohne",
+    "motor": "Motor",
+    "retract": "Klapptriebwerk",
+    "gps": "GPS",
+    "yes": "Ja",
+    "no": "Nein",
+    "vario": "Vario",
+    "altitude": "Höhe",
+    "speed": "Speed",
+    "distance": "Distanz",
+    "flight_timer": "Flugtimer",
+    "receiver": "Empfängerspannung",
+    "signal": "Signal",
+    "battery": "Akku %",
+    "reserve": "Reserve",
+    "cell": "Zellspannung",
+    "motor_source": "Motor (Kanal/Schalter/Strom)",
+    "motor_on": "Motor an über",
+    "armed": "Motor scharf (z. B. log. Schalter)",
+    "motor_timer": "Motortimer",
+    "extend": "Triebwerk ausfahren",
+    "time_out": "Fahrzeit ausfahren",
+    "time_in": "Fahrzeit einfahren",
+    "green": "Vario grün ab",
+    "red": "Vario rot ab",
+    "colors": "Farben",
+    "demo": "Demo",
+    "off": "Aus",
+    "manual": "Manuell",
+    "demo_vario": "Demo manuell: Vario",
+    "demo_speed": "Demo manuell: Speed"
+  },
+  "history": {
+    "flights": "FLÜGE",
+    "best_alt": "BEST HÖHE",
+    "best_speed": "BEST SPEED",
+    "empty": "Noch keine Flüge gespeichert",
+    "empty_hint": "Nach der ersten Landung erscheint hier dein Flug.",
+    "date": "DATUM",
+    "duration": "DAUER",
+    "altitude": "HÖHE m",
+    "starts": "ST.",
+    "battery": "AKKU %"
+  }
+}
