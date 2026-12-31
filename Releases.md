@@ -1,6 +1,6 @@
-# 1.0.0-rc1
+# Unreleased
 
-First public version of the motorglider widgets.
+In development, no release yet.
 
 - **Motorglider Flight**: vario, altitude with barogram, speed, distance, battery, motor time, flight phase
 - **Motorglider History**: every flight, with totals and best values

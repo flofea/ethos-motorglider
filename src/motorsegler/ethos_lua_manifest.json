@@ -2,11 +2,11 @@
   "manifestVersion": 1,
   "name": "Motorglider",
   "key": "com.flofea.motorsegler",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "introduction": "Flight screen and flight history for motorgliders and gliders (X20 series, 800x480).",
   "releaseNotes": {
     "format": "markdown",
-    "content": "## 1.0.0\n- First public version"
+    "content": "## 0.1.0\n- Development version"
   },
   "folder": "motorsegler",
   "files": [
