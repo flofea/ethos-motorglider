@@ -98,7 +98,8 @@ Ist das Triebwerk eingefahren und der Motor aus, siehst du die normale Flugphase
 | Akku orange | Höchstens 10 Prozentpunkte über der Reserve |
 | Akku rot | Reserve erreicht |
 | Zeit rot mit Minus | Der gewählte Ethos-Timer ist abgelaufen |
-| `--` | Kein Sensor gewählt oder Telemetrie weg |
+| `--` | Kein Sensor gewählt, Telemetrie weg oder unsinniger Wert |
+| „Widget angehalten“ | Fünf interne Fehler. Das Widget hat sich abgeschaltet und zeigt nichts mehr an, bis der Sender neu startet |
 
 ![Warnband Motor scharf](warnband.png)
 

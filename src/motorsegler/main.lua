@@ -41,7 +41,8 @@ end
 local function sval(src)
   if src == nil then return nil end
   local ok, v = pcall(readSource, src)
-  if ok and type(v) == "number" then return v end
+  -- NaN und unendlich aussortieren: string.format bricht damit ab
+  if ok and type(v) == "number" and v > -1e9 and v < 1e9 then return v end
   return nil
 end
 
@@ -1125,45 +1126,68 @@ local function addToSum(s, r)
   if r.dauer and (s.longest == nil or r.dauer > s.longest) then s.longest = r.dauer end
 end
 
+-- Ein Logbuch im Speicher für alle Historie-Widgets. Flüge bleiben als Textzeilen
+-- liegen (rund 0,1 KB statt 1 KB je Flug), zerlegt werden nur die sichtbaren.
+-- Lua hat auf dem Sender etwa 2 MB für alle Skripte zusammen.
+local MAX_ROWS = 1000                    -- ältere Flüge zählen nur noch in den Summen
+local book = { rows = {}, sum = newSum(), rev = 0, checkT = -1000 }
+
 function hist.create()
-  return { theme = 0, rows = {}, sum = newSum(), offset = 0, checkT = -1000 }
+  return { theme = 0, offset = 0 }
 end
 
 -- Neu laden, sobald das Modell wechselt oder die Datei sich ändert.
 -- Lange Logbücher werden über mehrere Durchläufe verteilt eingelesen.
-function hist.wakeup(w)
-  local L = w.loader
+local function updateBook()
+  local L = book.loader
   if L then
     for _ = 1, HIST_CHUNK do
       local line = L.f:read("l")         -- Ethos kennt file:lines() nicht
       if line == nil then
         L.f:close()
-        w.rows, w.sum, w.offset, w.loader = L.rows, L.sum, 0, nil
-        lcd.invalidate()
+        if #L.rows > MAX_ROWS then
+          L.rows = table.move(L.rows, #L.rows - MAX_ROWS + 1, #L.rows, 1, {})
+        end
+        book.rows, book.sum, book.loader = L.rows, L.sum, nil
+        book.rev = book.rev + 1
         return
       end
       local r = parseFlight(line)
-      if r then L.rows[#L.rows + 1] = r; addToSum(L.sum, r) end
+      if r then
+        L.rows[#L.rows + 1] = line
+        addToSum(L.sum, r)
+        if #L.rows >= 2 * MAX_ROWS then
+          L.rows = table.move(L.rows, MAX_ROWS + 1, #L.rows, 1, {})
+        end
+      end
     end
     return
   end
   local t = now()
-  if t - w.checkT < HIST_CHECK and t >= w.checkT then return end
-  w.checkT = t
+  if t - book.checkT < HIST_CHECK and t >= book.checkT then return end
+  book.checkT = t
   local file = modelFile()
   local size = fileSize(file)
-  if file == w.file and size == w.size then return end
-  if file ~= w.file then                 -- anderes Modell: alte Flüge sofort weg
-    w.rows, w.sum, w.offset = {}, newSum(), 0
+  if file == book.file and size == book.size then return end
+  if file ~= book.file then              -- anderes Modell: alte Flüge sofort weg
+    book.rows, book.sum = {}, newSum()
+    book.rev = book.rev + 1
+  end
+  book.file, book.size = file, size
+  local f = io.open(file, "r")
+  if f then book.loader = { f = f, rows = {}, sum = newSum() } end
+end
+
+function hist.wakeup(w)
+  updateBook()
+  if w.rev ~= book.rev then
+    w.rev, w.offset = book.rev, 0
     lcd.invalidate()
   end
-  w.file, w.size = file, size
-  local f = io.open(file, "r")
-  if f then w.loader = { f = f, rows = {}, sum = newSum() } end
 end
 
 local function scroll(w, step)
-  local maxOff = math.max(0, #w.rows - ROWS)
+  local maxOff = math.max(0, #book.rows - ROWS)
   local off = math.max(0, math.min(maxOff, w.offset + step))
   if off == w.offset then return false end
   w.offset = off
@@ -1196,7 +1220,7 @@ end
 
 function hist.paint(w)
   setup()
-  local c, s = colors(w.theme), w.sum
+  local c, s = colors(w.theme), book.sum
   rect(0, 0, 800, 480, c.bg)
 
   -- Zusammenfassung
@@ -1213,7 +1237,7 @@ function hist.paint(w)
   stat(520, "@i18n(history.best_speed)@", fmtInt(s.maxv), "km/h", c.best)
   stat(656, "@i18n(flight.best_climb)@", s.steig and fmtVario(s.steig) or "--", "m/s", c.best)
 
-  local n = #w.rows
+  local n = #book.rows
   if n == 0 then
     text(400, 270, "@i18n(history.empty)@", FONT_L, c.fg, CENTERED)
     text(400, 306, "@i18n(history.empty_hint)@", D.row, c.mute, CENTERED)
@@ -1233,7 +1257,8 @@ function hist.paint(w)
   end
   local year = dateStr("%Y")
   for i = 0, ROWS - 1 do
-    local r = w.rows[n - w.offset - i]     -- neuester Flug oben
+    local line = book.rows[n - w.offset - i]     -- neuester Flug oben
+    local r = line and parseFlight(line)
     if not r then break end
     local y = 130 + i * 43
     rect(0, y, 800, 1, c.line)
@@ -1277,7 +1302,46 @@ function hist.write(w) storage.write("theme", w.theme) end
 ---------------------------------------------------------------------------
 -- Registrierung
 ---------------------------------------------------------------------------
+-- Fehler abfangen und nach MAX_ERR Fehlern anhalten: Ein Skript, das bei jedem Bild
+-- einen Fehler wirft, bremst den Sender und kann dessen Speicher füllen.
+local MAX_ERR = 5
+-- Achtung: wakeup und paint dürfen nichts zurückgeben, auch kein nil. Ethos räumt den
+-- Rückgabewert nicht weg (26.2.1), nach wenigen Minuten ist der Lua-Speicher voll.
+local function guard(o, name, onStop)
+  local f = o[name]
+  o[name] = function(w, ...)
+    if w.stopped then
+      if onStop then onStop(w) end
+      return
+    end
+    local ok, a = pcall(f, w, ...)
+    if ok then
+      if name == "event" then return a end
+      return
+    end
+    w.errors = (w.errors or 0) + 1
+    print("motorsegler " .. name .. ": " .. tostring(a))
+    if w.errors >= MAX_ERR then w.stopped = true; lcd.invalidate() end
+  end
+end
+
+local function paintStopped(w)
+  local wx, wy = lcd.getWindowSize()
+  lcd.color(lcd.RGB(0, 24, 32))
+  lcd.drawFilledRectangle(0, 0, wx, wy)
+  lcd.color(lcd.RGB(255, 196, 59))
+  lcd.font(FONT_L)
+  lcd.drawText(wx // 2, wy // 2 - 30, "@i18n(error.stopped)@", CENTERED)
+  lcd.font(FONT_S)
+  lcd.drawText(wx // 2, wy // 2 + 10, "@i18n(error.hint)@", CENTERED)
+end
+
 local function init()
+  for _, o in ipairs({ flight, hist }) do
+    guard(o, "wakeup")
+    guard(o, "paint", paintStopped)
+  end
+  guard(hist, "event")
   system.registerWidget({
     key = "msflug", name = "@i18n(widget.flight)@", title = false,
     create = flight.create, paint = flight.paint, wakeup = flight.wakeup,

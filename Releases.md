@@ -13,6 +13,9 @@ Since 0.1.0:
 - Flights are no longer lost when the radio is switched off right after landing
 - The demo never shows a made-up "locked" state, with a source selected it shows the real one
 - The logbook stores the year (`YYYY-MM-DD`)
+- Long logbooks need about a third of the memory (600 flights: 250 KB instead of 720 KB), the list shows the latest 1000 flights
+- The widget stops itself after 5 internal errors and says so on the screen
+- Invalid sensor values (NaN, infinite) are shown as `--`
 
 Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
 

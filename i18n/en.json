@@ -93,5 +93,9 @@
     "altitude": "ALT m",
     "starts": "ST.",
     "battery": "BATT %"
+  },
+  "error": {
+    "stopped": "Widget stopped",
+    "hint": "Internal error, values not available. Restart the radio."
   }
 }

@@ -93,5 +93,9 @@
     "altitude": "HÖHE m",
     "starts": "ST.",
     "battery": "AKKU %"
+  },
+  "error": {
+    "stopped": "Widget angehalten",
+    "hint": "Interner Fehler, Werte nicht verfügbar. Sender neu starten."
   }
 }

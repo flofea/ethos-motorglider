@@ -7,6 +7,7 @@ This is an **FrSky Ethos Lua** project built from the Ethos Lua VS Code template
 `src/motorsegler/`: two widgets in one `main.lua`, `msflug` (flight screen) and `mshist` (flight history), for 800x480 radios (X20 series), tested in the X20RS simulator with Ethos 26.2.1. Code comments are in German.
 
 - Flight logs live in `LOGS:/motorsegler/<model>.csv`, **never** in the script folder: every deploy deletes unknown files there.
+- `wakeup` and `paint` must **not return anything, not even `nil`**: Ethos 26.2.1 never releases the value, and the Lua memory (about 2 MB for all scripts) is full after a few minutes.
 - `storage.read`/`storage.write` are positional: only append new settings at the end.
 - `ziffern/` (digits) and `phasen/` (symbols) are masks. Masks containing words exist per language and are chosen through the `mask.*` i18n keys.
 

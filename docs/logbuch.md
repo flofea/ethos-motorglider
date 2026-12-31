@@ -6,7 +6,7 @@
 
 *Simulator-Screenshot mit Beispielflügen.*
 
-Das Widget **Motorsegler Flug** speichert jeden Flug, **Motorsegler Historie** zeigt sie an. Der neueste Flug steht oben, geblättert wird mit Drehrad oder Wischen. Flüge aus dem laufenden Jahr stehen mit Datum und Uhrzeit da, ältere mit Datum und Jahr. Bestwerte sind grün, ein Restakku unter 30 % ist rot.
+Das Widget **Motorsegler Flug** speichert jeden Flug, **Motorsegler Historie** zeigt sie an. Der neueste Flug steht oben, geblättert wird mit Drehrad oder Wischen. Die Liste zeigt die letzten 1000 Flüge, die Summen oben zählen alle. Flüge aus dem laufenden Jahr stehen mit Datum und Uhrzeit da, ältere mit Datum und Jahr. Bestwerte sind grün, ein Restakku unter 30 % ist rot.
 
 > Gespeichert wird nur, wenn „Motorsegler Flug“ auf einer Seite des Modells eingerichtet ist und Höhe oder Speed zugewiesen sind.
 
