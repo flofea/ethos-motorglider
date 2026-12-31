@@ -79,6 +79,12 @@ local function dateStr(fmt)
   return "--"
 end
 
+-- Im Logbuch steht das Datum als JJJJ-MM-TT, unabhängig von der Sprache.
+-- Einträge älterer Versionen haben kein Jahr und bleiben, wie sie sind.
+local function splitDate(datum)
+  return string.match(datum or "", "^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+end
+
 local function ensureDir(path)
   if not os.stat(path) then os.mkdir(path) end
 end
@@ -146,34 +152,83 @@ local function parseFlight(line)
 end
 
 -- Nummer des letzten Flugs: nur das Dateiende lesen, nicht das ganze Logbuch
-local function lastFlightNr(path)
+local function lastFlight(path)
   local f = io.open(path, "r")
-  if not f then return 0 end
+  if not f then return nil end
   local size = f:seek("end") or 0
   f:seek("set", math.max(0, size - 200))
-  local nr = 0
+  local last
   if size > 200 then f:read("l") end    -- angeschnittene Zeile verwerfen
   while true do
     local line = f:read("l")
     if line == nil then break end
     local r = parseFlight(line)
-    if r and r.nr then nr = r.nr end
+    if r and r.nr then last = r end
   end
   f:close()
-  return nr
+  return last
 end
 
-local function appendFlight(path, r)
+local function flightLine(r)
+  return string.format("%d;%s;%s;%s;%s;%s;%.1f;%s;%d;%s;%s",
+    r.nr, r.datum, r.zeit, fmtInt(r.dauer), fmtInt(r.maxh or 0), fmtInt(r.maxv or 0),
+    math.max(0, r.steig or 0), fmtInt(r.motor or 0), r.starts or 0,
+    r.akku0 and fmtInt(r.akku0) or "", r.akku1 and fmtInt(r.akku1) or "")
+end
+
+local function appendFlight(path, r, recovered)
+  local last = lastFlight(path)
+  -- Schon gespeichert? (Ausschalten genau zwischen Eintragen und Aufräumen)
+  if recovered and last and last.datum == r.datum and last.zeit == r.zeit then return true end
+  r.nr = (last and last.nr or 0) + 1
   local newFile = fileSize(path) <= 0
   local f = io.open(path, "a")
   if not f then return false end
   if newFile then f:write(CSV_HEADER .. "\n") end
-  f:write(string.format("%d;%s;%s;%s;%s;%s;%.1f;%s;%d;%s;%s\n",
-    r.nr, r.datum, r.zeit, fmtInt(r.dauer), fmtInt(r.maxh or 0), fmtInt(r.maxv or 0),
-    math.max(0, r.steig or 0), fmtInt(r.motor), r.starts,
-    r.akku0 and fmtInt(r.akku0) or "", r.akku1 and fmtInt(r.akku1) or ""))
+  f:write(flightLine(r) .. "\n")
   f:close()
   return true
+end
+
+-- Zwischenstand des laufenden Flugs, damit er beim Ausschalten nicht verloren geht.
+-- pending[Logbuch] = { t = zuletzt geschrieben, t0 = Flugbeginn }, false = nichts offen
+local PEND_DT, PEND_ORPHAN = 10, 25     -- s
+local pending = {}
+
+local function pendingPath(file) return file .. ".tmp" end
+
+local function writePending(file, r, t, t0)
+  local f = io.open(pendingPath(file), "w")
+  if not f then return end
+  r.nr = 0
+  f:write(flightLine(r) .. ";ok\n")      -- "ok" am Ende: Zeile ist vollständig
+  f:close()
+  pending[file] = { t = t, t0 = t0 }
+end
+
+local function clearPending(file)
+  if pending[file] == false then return end
+  pcall(os.remove, pendingPath(file))
+  pending[file] = false
+end
+
+-- Offenen Zwischenstand als Flug eintragen
+local function recoverPending(file)
+  local f = io.open(pendingPath(file), "r")
+  if f then
+    local line = f:read("l") or ""
+    f:close()
+    local r = string.sub(line, -3) == ";ok" and parseFlight(line)
+    if r and not appendFlight(file, r, true) then return end
+  end
+  pending[file] = nil
+  if f then clearPending(file) else pending[file] = false end
+end
+
+-- Nach dem Einschalten, oder wenn das Widget mitten im Flug neu angelegt wurde
+local function checkPending(file, t)
+  local p = pending[file]
+  if p == nil or (p and (t - p.t > PEND_ORPHAN or t < p.t)) then recoverPending(file) end
 end
 
 ---------------------------------------------------------------------------
@@ -505,17 +560,40 @@ function flight.create()
   }
 end
 
+local function flightRecord(w, tEnd)
+  return {
+    datum = w.datum, zeit = w.zeit, dauer = tEnd - w.t0,
+    maxh = w.maxh, maxv = w.maxv, steig = w.bestClimb, motor = w.motorSec,
+    starts = w.starts, akku0 = w.akku0, akku1 = w.akkuLast,
+  }
+end
+
 -- Mehrere Flug-Widgets im selben Modell sollen denselben Flug nur einmal speichern
 local savedFile, savedT0
 local function finishFlight(w, tEnd)
-  local file = modelFile()
-  if savedFile == file and math.abs(savedT0 - w.t0) < 5 then return end
-  savedFile, savedT0 = file, w.t0
-  appendFlight(file, {
-    nr = lastFlightNr(file) + 1, datum = w.datum, zeit = w.zeit, dauer = tEnd - w.t0,
-    maxh = w.maxh, maxv = w.maxv, steig = w.bestClimb, motor = w.motorSec,
-    starts = w.starts, akku0 = w.akku0, akku1 = w.akkuLast,
-  })
+  local file = w.logFile
+  if savedFile ~= file or math.abs(savedT0 - w.t0) >= 5 then
+    if not appendFlight(file, flightRecord(w, tEnd)) then return end
+    savedFile, savedT0 = file, w.t0
+  end
+  clearPending(file)
+end
+
+-- Alle 10 s im Flug und einmal kurz nach dem Aufsetzen. Danach ruht die Karte,
+-- damit das Ausschalten nicht mitten in einen Schreibvorgang fällt.
+local function keepPending(w, t)
+  if savedFile == w.logFile and math.abs(savedT0 - w.t0) < 5 then return end
+  if w.landT >= 2 then
+    if w.pendLand then return end
+    w.pendLand = true
+  else
+    w.pendLand = false
+    if t - w.pendT < PEND_DT then return end
+  end
+  local p = pending[w.logFile]
+  if p == nil or (p and math.abs(p.t0 - w.t0) >= 5) then recoverPending(w.logFile) end
+  w.pendT = t
+  writePending(w.logFile, flightRecord(w, t - w.landT), t, w.t0)
 end
 
 -- Höhengewinn im aktuellen Bart: ab dem letzten Tiefpunkt, Motorflug zählt nicht
@@ -580,6 +658,10 @@ function flight.wakeup(w)
   end
 
   if w.state == "ground" then
+    if t - (w.checkT or -10) >= 5 or t < w.checkT then
+      w.checkT = t
+      checkPending(modelFile(), t)
+    end
     -- Höhe zählt relativ zum tiefsten Punkt am Boden, sonst gäbe es nach einer
     -- Landung am Hang (über Starthöhe) sofort wieder einen neuen Flug
     if alt and (w.baseAlt == nil or alt < w.baseAlt) then w.baseAlt = alt end
@@ -594,9 +676,10 @@ function flight.wakeup(w)
       if w.startT >= START_TIME then
         w.state, w.landT = "air", 0
         w.t0 = t - w.startT
+        w.logFile, w.pendT, w.pendLand = modelFile(), t, false
         w.maxh, w.maxv, w.bestClimb, w.varioF = nil, nil, nil, 0
         w.motorSec, w.starts = w.preMotor, w.preStarts
-        w.datum, w.zeit = dateStr("@i18n(format.date)@"), dateStr("%H:%M")
+        w.datum, w.zeit = dateStr("%Y-%m-%d"), dateStr("%H:%M")
         w.akku0, w.akkuLast = w.pct, w.pct
       end
     else
@@ -638,6 +721,7 @@ function flight.wakeup(w)
     else
       w.landT = 0
     end
+    if w.state == "air" then keepPending(w, t) end
   end
   w.motorRun = run
   if w.state == "air" then w.flightSec = t - w.t0 - w.landT end
@@ -654,7 +738,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Demo: kleiner Flugsimulator, in die CSV gelangt davon nichts.
---   Auto:    Rundflug in Schleife, alles simuliert (auch Phase, Motor, Sperre)
+--   Auto:    Rundflug in Schleife, alles simuliert (auch Phase und Motor), nur die Motorfreigabe ist echt
 --   Manuell: Flugphase, Motor und Motorsperre sind echt, geflogen wird durch
 --            Kippen des Senders (Gyro) oder mit einer frei gewählten Quelle
 ---------------------------------------------------------------------------
@@ -708,6 +792,14 @@ function demoStep(w, t, dt)
     if w.drive == DRIVE_NONE then
       run, d.armed = false, nil
       if d.phase == "@i18n(phase.power)@" then d.phase = "@i18n(phase.launch)@" end
+    end
+    -- Scharf/gesperrt ist sicherheitsrelevant: mit gewählter Quelle immer der echte
+    -- Zustand, ohne Quelle höchstens "scharf", nie ein erfundenes "gesperrt"
+    if w.drive ~= DRIVE_NONE then
+      if w.armedSrc then
+        d.armed = w.armed
+        if d.armed == false then run = false end
+      elseif not d.armed then d.armed = nil end
     end
     moveFold(d, lt >= 4 and lt < 24, dt, w.foldTime / 10, w.foldTimeIn / 10)
   end
@@ -1139,6 +1231,7 @@ function hist.paint(w)
   local function val(x, y, str, best)
     text(x, y, str, F, best and c.best or c.fg, RIGHT)
   end
+  local year = dateStr("%Y")
   for i = 0, ROWS - 1 do
     local r = w.rows[n - w.offset - i]     -- neuester Flug oben
     if not r then break end
@@ -1146,10 +1239,15 @@ function hist.paint(w)
     rect(0, y, 800, 1, c.line)
     local ty = y + 30
     text(18, ty, tostring(r.nr or "-"), F, c.mute)
-    text(66, ty, r.datum or "", F, c.fg)
+    -- Laufendes Jahr: Datum und Uhrzeit, frühere Jahre: Datum mit Jahr (für beides fehlt der Platz)
+    local datum, zeit = r.datum or "", r.zeit or ""
+    local jj, mm, tt = splitDate(datum)
+    if jj == year then datum = string.format("@i18n(format.date)@", tt, mm)
+    elseif jj then datum, zeit = string.format("@i18n(format.date_year)@", tt, mm, jj), "" end
+    text(66, ty, datum, F, c.fg)
     lcd.font(F)
-    local dw = lcd.getTextSize((r.datum or "") .. " ")
-    text(66 + dw / D.sx, ty, r.zeit or "", F, c.mute)
+    local dw = lcd.getTextSize(datum .. " ")
+    text(66 + dw / D.sx, ty, zeit, F, c.mute)
     val(292, ty, fmtMMSS(r.dauer), r.dauer == s.longest)
     val(378, ty, fmtInt(r.maxh), r.maxh == s.maxh)
     if r.maxh and s.maxh and s.maxh > 0 then

@@ -79,9 +79,9 @@ Das Widget **Motorsegler Historie** hat nur die Einstellung „Farben“.
 
 ## Demo
 
-- **Auto:** Ein Rundflug von etwa 95 Sekunden läuft in Schleife. Auch Flugphase, Motor und die Anzeige „scharf/gesperrt“ sind simuliert.
+- **Auto:** Ein Rundflug von etwa 95 Sekunden läuft in Schleife. Auch Flugphase und Motor sind simuliert. Ist unter „Motor scharf“ eine Quelle gewählt, zeigt das Schild den **echten** Zustand. Ohne Quelle zeigt die Demo nur „scharf“, nie „gesperrt“.
 - **Manuell:** Du fliegst durch Kippen des Senders oder mit einer eigenen Quelle. Flugphase, Motor und Motorfreigabe sind echt.
 
 Ein orangefarbenes Feld „DEMO“ kennzeichnet die Werte, und ins Logbuch gelangen sie nie. Erkennt das Widget einen echten Start, zeigt es sofort die echten Werte.
 
-> **Vor dem Fliegen ausschalten.** Bis zur Starterkennung siehst du sonst Fantasiewerte. In der Auto-Demo kann „gesperrt“ dastehen, obwohl der Motor scharf ist.
+> **Vor dem Fliegen ausschalten.** Bis zur Starterkennung siehst du sonst Fantasiewerte, auch beim Akku.

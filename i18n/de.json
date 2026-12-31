@@ -4,7 +4,8 @@
   },
   "format": {
     "decimal": ",",
-    "date": "%d.%m."
+    "date": "%s.%s.",
+    "date_year": "%s.%s.%s"
   },
   "mask": {
     "band": "bandtext",
