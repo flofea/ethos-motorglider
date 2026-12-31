@@ -30,6 +30,10 @@ Flight screen and flight history for motorgliders and gliders on **FrSky Ethos**
 
 Speed is expected in km/h, altitude in m. Flights are saved to `LOGS:/motorsegler/<model>.csv`.
 
+## Documentation
+
+The detailed manual is in German for now: [settings](docs/einstellungen.md), [display](docs/anzeige.md), [logbook](docs/logbuch.md).
+
 ## Develop
 
 Based on the [Ethos Lua VS Code template](https://github.com/FrSkyRC/ethos-lua-vscode-template), whose README explains the tools.
@@ -57,6 +61,12 @@ The code is in `src/motorsegler/`, the texts are in `i18n/`. A tag such as `rele
 **Stand: in Entwicklung, noch kein Release.** Im X20RS-Simulator mit Ethos 26.2.1 getestet, noch nicht auf einem echten Sender.
 
 > **Sicherheit:** Das Widget zeigt nur an und warnt, es sperrt den Motor nicht. Die Stellung des Klapptriebwerks schätzt es aus Schaltsignal und eingestellter Fahrzeit. Eine klemmende Mechanik erkennt es nicht. Teste zuerst ohne Antriebsakku.
+
+**Anleitung**
+
+- [Einstellungen](docs/einstellungen.md): alle Felder und passende Sensoren
+- [Anzeige](docs/anzeige.md): Felder, Flugphasen, Klapptriebwerk und Warnungen
+- [Logbuch und Historie](docs/logbuch.md): Flugerkennung, Speicherort und CSV-Format
 
 **Installation**
 
