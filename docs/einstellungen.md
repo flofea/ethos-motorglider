@@ -1,6 +1,6 @@
 # Einstellungen
 
-[← Zur README](../README.md#deutsch) · [Anzeige](anzeige.md) · [Logbuch](logbuch.md)
+[← Zur README](../README.de.md) · [Anzeige](anzeige.md) · [Logbuch](logbuch.md)
 
 **So kommst du hin:** Taste **DISP** drücken, dann das Widget antippen. Die Einstellungen gelten für das aktuelle Modell und werden mit ihm gespeichert.
 

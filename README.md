@@ -1,8 +1,8 @@
 # ethos-motorglider
 
-Flight screen and flight history for motorgliders and gliders on **FrSky Ethos** radios with an 800x480 display (X20 series).
+**English** | [Deutsch](README.de.md)
 
-*Deutsche Anleitung [weiter unten](#deutsch).*
+Flight screen and flight history for motorgliders and gliders on **FrSky Ethos** radios with an 800x480 display (X20 series).
 
 <p align="center"><img src="docs/x20rs-en.webp" width="640" alt="Motorglider Flight on an X20RS"></p>
 
@@ -43,39 +43,6 @@ Based on the [Ethos Lua VS Code template](https://github.com/FrSkyRC/ethos-lua-v
 3. Run and Debug → **Deploy & Launch [SIM]**.
 
 The code is in `src/motorsegler/`, the texts are in `i18n/`. A tag such as `release/1.0.0` builds and publishes the zips.
-
----
-
-## Deutsch
-
-<p align="center"><img src="docs/x20rs-de.webp" width="640" alt="Motorsegler Flug auf einer X20RS"></p>
-
-![Flugscreen](docs/flug-de.png)
-
-*Simulator-Screenshots mit Beispielwerten, der Sender ist eine Fotomontage.*
-
-- **Motorsegler Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Akku, Zellspannung, Motorzeit und Flugphase
-- **Motorsegler Historie**: alle Flüge des Modells mit Summen und Bestwerten
-- **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
-
-**Stand: in Entwicklung, noch kein Release.** Im X20RS-Simulator mit Ethos 26.2.1 getestet, noch nicht auf einem echten Sender.
-
-> **Sicherheit:** Das Widget zeigt nur an und warnt, es sperrt den Motor nicht. Die Stellung des Klapptriebwerks schätzt es aus Schaltsignal und eingestellter Fahrzeit. Eine klemmende Mechanik erkennt es nicht. Teste zuerst ohne Antriebsakku.
-
-**Anleitung**
-
-- [Einstellungen](docs/einstellungen.md): alle Felder und passende Sensoren
-- [Anzeige](docs/anzeige.md): Felder, Flugphasen, Klapptriebwerk und Warnungen
-- [Logbuch und Historie](docs/logbuch.md): Flugerkennung, Speicherort und CSV-Format
-
-**Installation**
-
-1. Ein fertiges Paket gibt es noch nicht. `python3 bin/package/build_package.py --lang de` baut die Zip-Datei im Ordner `dist/`.
-2. FrSky Suite → Lua library → **Install from local .zip**.
-3. Sender neu starten, eine Seite mit „Vollbild“ oder „Vollbild randlos“ anlegen und das Widget wählen.
-4. In den Widget-Einstellungen Antrieb, GPS und Sensoren wählen. Mit **Demo → Auto** siehst du es ohne Modell.
-
-Speed wird in km/h erwartet, Höhe in m. Die Flüge landen in `LOGS:/motorsegler/<Modell>.csv`. Logbücher älterer Versionen werden automatisch dorthin kopiert.
 
 ## License
 

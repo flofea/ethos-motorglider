@@ -1,6 +1,6 @@
 # Logbuch und Historie
 
-[← Zur README](../README.md#deutsch) · [Einstellungen](einstellungen.md) · [Anzeige](anzeige.md)
+[← Zur README](../README.de.md) · [Einstellungen](einstellungen.md) · [Anzeige](anzeige.md)
 
 ![Historie](historie.png)
 

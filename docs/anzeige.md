@@ -1,6 +1,6 @@
 # Anzeige
 
-[← Zur README](../README.md#deutsch) · [Einstellungen](einstellungen.md) · [Logbuch](logbuch.md)
+[← Zur README](../README.de.md) · [Einstellungen](einstellungen.md) · [Logbuch](logbuch.md)
 
 *Alle Bilder stammen aus dem Simulator und zeigen Beispielwerte.*
 
