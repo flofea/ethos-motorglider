@@ -4,11 +4,11 @@
 
 Flight screen and flight history for motorgliders and gliders on **FrSky Ethos** radios with an 800x480 display (X20 series).
 
-<p align="center"><img src="docs/x20rs-en.webp" width="640" alt="Motorglider Flight on an X20RS"></p>
+<p align="center"><img src="docs/x20rs-en.gif" width="800" alt="Motorglider Flight on an X20RS"></p>
 
 ![Flight screen](docs/flight-en.png)
 
-*Simulator screenshots with example values, the radio is a photo montage. Radio photo: © FrSky.*
+*Simulator recordings with example values, cut between the flight phases, the radio is a photo montage. Radio photo: © FrSky.*
 
 ## Features
 
@@ -46,4 +46,4 @@ The code is in `src/motorsegler/`, the texts are in `i18n/`. A tag such as `rele
 
 ## License
 
-The widget (`src/`, `i18n/`, `docs/`) is released under the [MIT License](LICENSE), except for the radio photo in `docs/x20rs-*.webp`, which is © FrSky. FrSky and X20RS are names of FrSky; this is not an official FrSky project. The build and deploy tooling (`.vscode/`, `bin/`, `.github/`) comes from the FrSky template linked above. The digits are drawn from the [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) typeface (SIL Open Font License).
+The widget (`src/`, `i18n/`, `docs/`) is released under the [MIT License](LICENSE), except for the radio photo in `docs/x20rs-*.gif`, which is © FrSky. FrSky and X20RS are names of FrSky; this is not an official FrSky project. The build and deploy tooling (`.vscode/`, `bin/`, `.github/`) comes from the FrSky template linked above. The digits are drawn from the [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) typeface (SIL Open Font License).

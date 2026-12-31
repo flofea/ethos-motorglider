@@ -4,11 +4,11 @@
 
 Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Sendern mit 800x480-Display (X20-Serie).
 
-<p align="center"><img src="docs/x20rs-de.webp" width="640" alt="Motorsegler Flug auf einer X20RS"></p>
+<p align="center"><img src="docs/x20rs-de.gif" width="800" alt="Motorsegler Flug auf einer X20RS"></p>
 
 ![Flugscreen](docs/flug-de.png)
 
-*Simulator-Screenshots mit Beispielwerten, der Sender ist eine Fotomontage. Senderfoto: © FrSky.*
+*Simulator-Aufnahmen mit Beispielwerten, zwischen den Flugphasen gekürzt, der Sender ist eine Fotomontage. Senderfoto: © FrSky.*
 
 ## Funktionen
 
@@ -48,4 +48,4 @@ Der Code liegt in `src/motorsegler/`, die Texte in `i18n/`. Ein Tag wie `release
 
 ## Lizenz
 
-Das Widget (`src/`, `i18n/`, `docs/`) steht unter der [MIT-Lizenz](LICENSE), ausgenommen das Senderfoto in `docs/x20rs-*.webp` (© FrSky). FrSky und X20RS sind Namen von FrSky, dies ist kein offizielles FrSky-Projekt. Die Werkzeuge zum Bauen und Übertragen (`.vscode/`, `bin/`, `.github/`) stammen aus dem oben verlinkten FrSky-Template. Die Ziffern sind aus der Schrift [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) gezeichnet (SIL Open Font License).
+Das Widget (`src/`, `i18n/`, `docs/`) steht unter der [MIT-Lizenz](LICENSE), ausgenommen das Senderfoto in `docs/x20rs-*.gif` (© FrSky). FrSky und X20RS sind Namen von FrSky, dies ist kein offizielles FrSky-Projekt. Die Werkzeuge zum Bauen und Übertragen (`.vscode/`, `bin/`, `.github/`) stammen aus dem oben verlinkten FrSky-Template. Die Ziffern sind aus der Schrift [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) gezeichnet (SIL Open Font License).
