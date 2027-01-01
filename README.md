@@ -20,13 +20,13 @@
 - **Propulsion:** none, motor or retractable engine. **GPS:** yes or no
 - Dark and light colors, demo mode, English and German
 
-**Status: in development, no release yet.** Tested in the X20RS simulator with Ethos 26.2.1, not yet on a real radio.
+**Status: in development, snapshots only, no stable release yet.** Tested in the X20RS simulator with Ethos 26.2.1, not yet on a real radio.
 
 > **Safety:** the widget only displays and warns, it does not lock the motor. The position of a retractable engine is estimated from the switch signal and the configured travel time. A jammed mechanism is not detected. Test without the drive battery first.
 
 ## Install
 
-1. There is no ready-made package yet. Build the zips with `python3 bin/package/build_package.py --all-langs`, they end up in `dist/`.
+1. Download the zip for your language from the newest snapshot under [Releases](https://github.com/flofea/ethos-xmotorglider/releases): `…-en.zip` for English, `…-de.zip` for German.
 2. FrSky Suite → Lua library → **Install from local .zip**.
 3. Restart the radio, add a screen with the layout "Full screen" or "Full screen borderless" and choose the widget.
 4. In the widget settings choose propulsion, GPS and your sensors. Set **Demo** to "Auto" to see it without a model.

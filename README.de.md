@@ -20,13 +20,13 @@
 - **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
 - Dunkle und helle Farben, Demo-Modus, Deutsch und Englisch
 
-**Stand: in Entwicklung, noch kein Release.** Im X20RS-Simulator mit Ethos 26.2.1 getestet, noch nicht auf einem echten Sender.
+**Stand: in Entwicklung, bisher nur Vorabversionen, noch kein stabiles Release.** Im X20RS-Simulator mit Ethos 26.2.1 getestet, noch nicht auf einem echten Sender.
 
 > **Sicherheit:** Das Widget zeigt nur an und warnt, es sperrt den Motor nicht. Die Stellung des Klapptriebwerks schätzt es aus Schaltsignal und eingestellter Fahrzeit. Eine klemmende Mechanik erkennt es nicht. Teste zuerst ohne Antriebsakku.
 
 ## Installation
 
-1. Ein fertiges Paket gibt es noch nicht. `python3 bin/package/build_package.py --lang de` baut die Zip-Datei im Ordner `dist/`.
+1. Unter [Releases](https://github.com/flofea/ethos-xmotorglider/releases) bei der neuesten Vorabversion die Zip-Datei für deine Sprache laden: `…-de.zip` für Deutsch, `…-en.zip` für Englisch.
 2. FrSky Suite → Lua library → **Install from local .zip**.
 3. Sender neu starten, eine Seite mit „Vollbild“ oder „Vollbild randlos“ anlegen und das Widget wählen.
 4. In den Widget-Einstellungen Antrieb, GPS und Sensoren wählen. Mit **Demo → Auto** siehst du es ohne Modell.
