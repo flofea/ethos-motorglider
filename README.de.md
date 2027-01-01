@@ -1,10 +1,10 @@
-# ethos-motorglider
+# XMotorGlider
 
 [English](README.md) | **Deutsch**
 
-Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Sendern mit 800x480-Display (X20-Serie).
+**Dein Flugassistent für Motorsegler** — Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Sendern mit 800x480-Display (X20-Serie).
 
-<p align="center"><img src="docs/x20rs-de.gif" width="800" alt="Motorsegler Flug auf einer X20RS"></p>
+<p align="center"><img src="docs/x20rs-de.gif" width="800" alt="XMotorGlider Flug auf einer X20RS"></p>
 
 ![Flugscreen](docs/flug-de.png)
 
@@ -12,9 +12,9 @@ Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Send
 
 ## Funktionen
 
-- **Motorsegler Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Flugzeit, Uhrzeit, Motorzeit, Akku, Zell- und Empfängerspannung und Flugphase
+- **XMotorGlider Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Flugzeit, Uhrzeit, Motorzeit, Akku, Zell- und Empfängerspannung und Flugphase
 - Jeder Wert hat bei allen Modellen einen festen Platz, Maximalwerte stehen direkt beim Messwert
-- **Motorsegler Historie**: alle Flüge des Modells mit Summen und Bestwerten
+- **XMotorGlider Historie**: alle Flüge des Modells mit Summen und Bestwerten
 - **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
 - Dunkle und helle Farben, Demo-Modus, Deutsch und Englisch
 
@@ -29,7 +29,7 @@ Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Send
 3. Sender neu starten, eine Seite mit „Vollbild“ oder „Vollbild randlos“ anlegen und das Widget wählen.
 4. In den Widget-Einstellungen Antrieb, GPS und Sensoren wählen. Mit **Demo → Auto** siehst du es ohne Modell.
 
-Speed wird in km/h erwartet, Höhe in m. Die Flüge landen in `LOGS:/motorsegler/<Modell>.csv`. Logbücher älterer Versionen werden automatisch dorthin kopiert.
+Speed wird in km/h erwartet, Höhe in m. Die Flüge landen in `LOGS:/xmotorglider/<Modell>.csv`.
 
 ## Anleitung
 
@@ -45,7 +45,7 @@ Basiert auf dem [Ethos-Lua-Template für VS Code](https://github.com/FrSkyRC/eth
 2. **Ethos: Set Simulator** → deinen Sender wählen.
 3. Run and Debug → **Deploy & Launch [SIM]**.
 
-Der Code liegt in `src/motorsegler/`, die Texte in `i18n/`. Ein Tag wie `release/1.0.0` baut und veröffentlicht die Zip-Dateien.
+Der Code liegt in `src/xmotorglider/`, die Texte in `i18n/`. Ein Tag wie `snapshot/27.1.0-dev1` baut und veröffentlicht die Zip-Dateien.
 
 ## Lizenz
 

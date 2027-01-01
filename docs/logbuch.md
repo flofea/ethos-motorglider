@@ -6,9 +6,9 @@
 
 *Simulator-Screenshot mit Beispielflügen.*
 
-Das Widget **Motorsegler Flug** speichert jeden Flug, **Motorsegler Historie** zeigt sie an. Der neueste Flug steht oben, geblättert wird mit Drehrad oder Wischen. Die Liste zeigt die letzten 1000 Flüge, die Summen oben zählen alle. Flüge aus dem laufenden Jahr stehen mit Datum und Uhrzeit da, ältere mit Datum und Jahr. Bestwerte sind grün, ein Restakku unter 30 % ist rot.
+Das Widget **XMotorGlider Flug** speichert jeden Flug, **XMotorGlider Historie** zeigt sie an. Der neueste Flug steht oben, geblättert wird mit Drehrad oder Wischen. Die Liste zeigt die letzten 1000 Flüge, die Summen oben zählen alle. Flüge aus dem laufenden Jahr stehen mit Datum und Uhrzeit da, ältere mit Datum und Jahr. Bestwerte sind grün, ein Restakku unter 30 % ist rot.
 
-> Gespeichert wird nur, wenn „Motorsegler Flug“ auf einer Seite des Modells eingerichtet ist und Höhe oder Speed zugewiesen sind.
+> Gespeichert wird nur, wenn „XMotorGlider Flug“ auf einer Seite des Modells eingerichtet ist und Höhe oder Speed zugewiesen sind.
 
 ## Wann beginnt und endet ein Flug?
 
@@ -31,16 +31,13 @@ Bricht die Telemetrie im Flug länger als 15 Sekunden ab, speichert das Widget d
 
 ## Wo liegen die Daten?
 
-Pro Modell gibt es eine Datei: `LOGS:/motorsegler/<Modellname>.csv`
+Pro Modell gibt es eine Datei: `LOGS:/xmotorglider/<Modellname>.csv`
 
 - Zeichen außer Buchstaben ohne Umlaut, Ziffern, `-` und `_` werden im Dateinamen durch `_` ersetzt.
 - **Modell umbenannt?** Dann beginnt eine neue Datei. Benenne die alte passend um, wenn du sie weiterführen willst.
 - Während eines Flugs liegt daneben `<Modellname>.csv.tmp` mit dem Zwischenstand. Die Datei verschwindet von selbst.
 - **Flug löschen?** Entferne die Zeile am Computer mit einem Texteditor.
 
-Ältere Versionen speicherten in `scripts/motorsegler/`. Diese Dateien kopiert das Widget beim ersten Zugriff automatisch, solange es am neuen Ort noch keine gibt.
-
-> **Vor dem Update von einer älteren Version:** Sichere die CSV-Dateien aus `scripts/motorsegler/`. Beim Übertragen aus VS Code werden fremde Dateien in diesem Ordner gelöscht.
 
 ## Aufbau der CSV
 

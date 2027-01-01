@@ -1,10 +1,10 @@
-# ethos-motorglider
+# XMotorGlider
 
 **English** | [Deutsch](README.de.md)
 
-Flight screen and flight history for motorgliders and gliders on **FrSky Ethos** radios with an 800x480 display (X20 series).
+**Your Motor Glider Flight Assistant** — flight screen and flight history for motorgliders and gliders on **FrSky Ethos** radios with an 800x480 display (X20 series).
 
-<p align="center"><img src="docs/x20rs-en.gif" width="800" alt="Motorglider Flight on an X20RS"></p>
+<p align="center"><img src="docs/x20rs-en.gif" width="800" alt="XMotorGlider Flight on an X20RS"></p>
 
 ![Flight screen](docs/flight-en.png)
 
@@ -12,9 +12,9 @@ Flight screen and flight history for motorgliders and gliders on **FrSky Ethos**
 
 ## Features
 
-- **Motorglider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, flight time, clock, motor time, battery, cell and receiver voltage and flight phase
+- **XMotorGlider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, flight time, clock, motor time, battery, cell and receiver voltage and flight phase
 - Every value has a fixed place on all models, maximum values are shown next to the live value
-- **Motorglider History**: every flight of the model, with totals and best values
+- **XMotorGlider History**: every flight of the model, with totals and best values
 - **Propulsion:** none, motor or retractable engine. **GPS:** yes or no
 - Dark and light colors, demo mode, English and German
 
@@ -29,7 +29,7 @@ Flight screen and flight history for motorgliders and gliders on **FrSky Ethos**
 3. Restart the radio, add a screen with the layout "Full screen" or "Full screen borderless" and choose the widget.
 4. In the widget settings choose propulsion, GPS and your sensors. Set **Demo** to "Auto" to see it without a model.
 
-Speed is expected in km/h, altitude in m. Flights are saved to `LOGS:/motorsegler/<model>.csv`.
+Speed is expected in km/h, altitude in m. Flights are saved to `LOGS:/xmotorglider/<model>.csv`.
 
 ## Documentation
 
@@ -43,7 +43,7 @@ Based on the [Ethos Lua VS Code template](https://github.com/FrSkyRC/ethos-lua-v
 2. **Ethos: Set Simulator** → choose your radio.
 3. Run and Debug → **Deploy & Launch [SIM]**.
 
-The code is in `src/motorsegler/`, the texts are in `i18n/`. A tag such as `release/1.0.0` builds and publishes the zips.
+The code is in `src/xmotorglider/`, the texts are in `i18n/`. A tag such as `snapshot/27.1.0-dev1` builds and publishes the zips.
 
 ## License
 

@@ -1,6 +1,6 @@
 {
   "project": {
-    "name": "Motorglider"
+    "name": "XMotorGlider"
   },
   "format": {
     "decimal": ".",
@@ -13,8 +13,8 @@
     "locked": "gesperrt_en"
   },
   "widget": {
-    "flight": "Motorglider Flight",
-    "history": "Motorglider History"
+    "flight": "XMotorGlider Flight",
+    "history": "XMotorGlider History"
   },
   "flight": {
     "vario": "VARIO",

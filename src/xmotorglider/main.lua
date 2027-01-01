@@ -1,15 +1,15 @@
 --[[
-  Motorsegler-Widgets für FrSky Ethos (X20 / X20RS, 800x480)
-  - "Motorsegler Flug"     : Flugscreen (Vario-Farbfeld, Höhe mit Barogramm, Antrieb)
-  - "Motorsegler Historie" : alle gespeicherten Flüge
+  XMotorGlider widgets für FrSky Ethos (X20 / X20RS, 800x480)
+  - "XMotorGlider Flug"     : Flugscreen (Vario-Farbfeld, Höhe mit Barogramm, Antrieb)
+  - "XMotorGlider Historie" : alle gespeicherten Flüge
 
-  Beide teilen sich eine CSV-Datei pro Modell: LOGS:/motorsegler/<Modellname>.csv
+  Beide teilen sich eine CSV-Datei pro Modell: LOGS:/xmotorglider/<Modellname>.csv
   (nicht im Skriptordner, denn dort löscht ein Deploy alle fremden Dateien)
   Ziffern und Phasen-Symbole liegen als Masken in den Ordnern ziffern/ und phasen/
   Geeignet für "Vollbild" (784x316) und "Vollbild randlos" (800x480).
 ]]
 
-local DIR         = "SCRIPTS:/motorsegler/"   -- wie "tgt_name" in .vscode/deploy.json
+local DIR         = "SCRIPTS:/xmotorglider/"   -- wie "tgt_name" in .vscode/deploy.json
 local LOG_DIR     = "LOGS:/motorsegler"
 local START_SPEED = 20     -- km/h: darüber gilt das Modell als fliegend
 local START_ALT   = 15     -- m:    alternativ Höhe über dem Boden
@@ -90,24 +90,6 @@ local function ensureDir(path)
   if not os.stat(path) then os.mkdir(path) end
 end
 
--- Versionen vor 1.0 speicherten im Skriptordner: vorhandenes Logbuch einmalig kopieren
-local function migrateLog(old, new)
-  local src = io.open(old, "r")
-  if not src then return end
-  local done = io.open(new, "r")
-  if done then done:close(); src:close() return end
-  local dst = io.open(new, "w")
-  if dst then
-    while true do
-      local block = src:read(1024)
-      if not block then break end
-      dst:write(block)
-    end
-    dst:close()
-  end
-  src:close()
-end
-
 local logReady = {}
 local function modelFile()
   local name = "modell"
@@ -119,7 +101,6 @@ local function modelFile()
     logReady[path] = true
     ensureDir("LOGS:")                  -- os.mkdir legt nur eine Ebene an
     ensureDir(LOG_DIR)
-    migrateLog(DIR .. name, path)
   end
   return path
 end
@@ -1296,7 +1277,7 @@ local function guard(o, name, onStop)
       return
     end
     w.errors = (w.errors or 0) + 1
-    print("motorsegler " .. name .. ": " .. tostring(a))
+    print( "xmotorglider " .. name .. ": " .. tostring(a))
     if w.errors >= MAX_ERR then w.stopped = true; lcd.invalidate() end
   end
 end
@@ -1319,12 +1300,12 @@ local function init()
   end
   guard(hist, "event")
   system.registerWidget({
-    key = "msflug", name = "@i18n(widget.flight)@", title = false,
+    key = "xmgflug", name = "@i18n(widget.flight)@", title = false,
     create = flight.create, paint = flight.paint, wakeup = flight.wakeup,
     configure = flight.configure, read = flight.read, write = flight.write,
   })
   system.registerWidget({
-    key = "mshist", name = "@i18n(widget.history)@", title = false,
+    key = "xmghist", name = "@i18n(widget.history)@", title = false,
     create = hist.create, paint = hist.paint, wakeup = hist.wakeup, event = hist.event,
     configure = hist.configure, read = hist.read, write = hist.write,
   })

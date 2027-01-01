@@ -4,9 +4,9 @@ This is an **FrSky Ethos Lua** project built from the Ethos Lua VS Code template
 
 ## About this project
 
-`src/motorsegler/`: two widgets in one `main.lua`, `msflug` (flight screen) and `mshist` (flight history), for 800x480 radios (X20 series), tested in the X20RS simulator with Ethos 26.2.1. Code comments are in German.
+`src/xmotorglider/`: two widgets in one `main.lua`, `xmgflug` (flight screen) and `xmghist` (flight history), for 800x480 radios (X20 series), tested in the X20RS simulator with Ethos 26.2.1. Code comments are in German.
 
-- Flight logs live in `LOGS:/motorsegler/<model>.csv`, **never** in the script folder: every deploy deletes unknown files there.
+- Flight logs live in `LOGS:/xmotorglider/<model>.csv`, **never** in the script folder: every deploy deletes unknown files there.
 - `wakeup` and `paint` must **not return anything, not even `nil`**: Ethos 26.2.1 never releases the value, and the Lua memory (about 2 MB for all scripts) is full after a few minutes.
 - `storage.read`/`storage.write` are positional: only append new settings at the end.
 - `ziffern/` (digits) and `phasen/` (symbols) are masks. Masks containing words exist per language and are chosen through the `mask.*` i18n keys.
@@ -15,9 +15,9 @@ This is an **FrSky Ethos Lua** project built from the Ethos Lua VS Code template
 
 | Path | Edit? | What |
 | --- | --- | --- |
-| `src/motorsegler/**` | **Yes** | The Lua that runs on the radio. Deployed to `SCRIPTS:/motorsegler/` |
+| `src/xmotorglider/**` | **Yes** | The Lua that runs on the radio. Deployed to `SCRIPTS:/xmotorglider/` |
 | `i18n/<lang>.json` | **Yes** | Translations for `@i18n(key)@` tags. Keep every language's keys in step with `en.json` |
-| `src/motorsegler/ethos_lua_manifest.json` | Yes (version, introduction) | Never change `key` after a release |
+| `src/xmotorglider/ethos_lua_manifest.json` | Yes (version, introduction) | Never change `key` after a release |
 | `Releases.md` | Yes | Add a `# <version>` section before tagging a release |
 | `.vscode/deploy.json`, `.vscode/settings.json`, `.vscode/launch.json` inputs | Only when asked | Project name, simulator, language list |
 | `.vscode/scripts/**`, `bin/package/**`, `.github/**` | **No** (shared tooling) | Change only when the task is about the tooling itself |
@@ -30,14 +30,14 @@ Reference: https://frskyrc.github.io/ethos-lua-doc/ (API: `/api/`, machine-reada
 Its source is [FrSkyRC/ethos-lua-doc](https://github.com/FrSkyRC/ethos-lua-doc): the pages are Markdown under `docs/` (`api/`, `best-practice/`, `guides/`, `cookbook/`, `tools/`), and complete working scripts are under `examples/cookbook/`. Clone or read it when the site is not reachable, or to copy a pattern from a working example.
 
 - **Hot paths** (`wakeup`, `paint`, event handlers): no per-call table, closure or string allocation; call `lcd.invalidate()` only when something visible changed; compare values at display precision.
-- **Paths:** relative paths only resolve while `main.lua` loads. Any file access from a callback uses `SCRIPTS:/motorsegler/...` (see `BASE` in `main.lua`).
+- **Paths:** relative paths only resolve while `main.lua` loads. Any file access from a callback uses `SCRIPTS:/xmotorglider/...` (see `BASE` in `main.lua`).
 - **Nil-check** `system.getSource`, `model.createSensor`, `lcd.loadBitmap`/`loadMask`, dialog handles, `io.open`.
 - **Guard newer APIs** (`if system.getSources then ... end`) for older firmware.
 - **Release resources** (bitmaps, caches, file handles, dialogs) in a tool's `close()`.
 - Widget keys are max 7 characters and must never change after a release.
 - **User-facing text** goes through `@i18n(key)@` tags, with the key added to **every** `i18n/*.json`. Never hard-code display strings.
 - System tool icons are masks: black shapes on white (dark pixels are drawn).
-- Prefix `print()` output with `[motorsegler]` .
+- Prefix `print()` output with `[xmotorglider]` .
 
 ## Build, deploy, test
 
@@ -50,7 +50,7 @@ Its source is [FrSkyRC/ethos-lua-doc](https://github.com/FrSkyRC/ethos-lua-doc):
 | Validate a zip | `python bin/package/validate_ethos_manifest_zip.py dist/<zip>` |
 | Lua syntax check | Build zips, unzip, `luac5.4 -p` every `.lua` (as `.github/workflows/ci.yml` does) |
 
-Simulator deploys go to `simulators/<board>_<protocol>@<release>/scripts/motorsegler/` (board/protocol/release from `.vscode/settings.json`).
+Simulator deploys go to `simulators/<board>_<protocol>@<release>/scripts/xmotorglider/` (board/protocol/release from `.vscode/settings.json`).
 
 ### Testing in the Ethos simulator
 
@@ -63,7 +63,7 @@ Agents can boot the Ethos WASM simulator, see its screen and operate it with tou
 - **Boot dialogs:** a fresh radio folder shows *Select language*, *Storage error, default settings restored* and the *Create model* wizard; later boots can show a *Checklist warning*. Dismiss each one before any other input: menu keys are ignored while a dialog is open.
 - **After a redeploy:** `reload SCRIPTS` runs `main.lua` again but keeps modules cached in `package.loaded`. `reload ALL` starts a new Lua state, without restarting the simulator; the boot dialogs show again.
 - **Lua errors** appear in the output of `getLog`, not on screen. One call returns at most 200 lines, so read it after every boot and after each action that loads code.
-- **Smallest screen:** this project targets 800x480 only, in both layouts "Full screen" (784x316) and "Full screen borderless". A model saved by a newer Ethos build will not load on an older one, so give a second board its own folder holding only a copy of `scripts/motorsegler`.
+- **Smallest screen:** this project targets 800x480 only, in both layouts "Full screen" (784x316) and "Full screen borderless". A model saved by a newer Ethos build will not load on an older one, so give a second board its own folder holding only a copy of `scripts/xmotorglider`.
 
 ### Testing on a real radio
 
