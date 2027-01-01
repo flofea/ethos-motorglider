@@ -1,3 +1,12 @@
+# 27.1.0-dev2
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- Removed the repository's MIT license file; no explicit open-source license is currently provided.
+- No new flight functionality introduced in this snapshot.
+
+***
+
 # 27.1.0-dev1
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
