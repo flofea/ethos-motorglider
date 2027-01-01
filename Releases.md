@@ -1,3 +1,12 @@
+# 27.1.0-dev3
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- Updated GitHub release workflow with repeatable publishing and ZIP asset verification.
+
+***
+
+
 # 27.1.0-dev2
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
