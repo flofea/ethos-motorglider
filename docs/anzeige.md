@@ -79,13 +79,13 @@ Ist unter „Motor scharf“ eine Quelle gewählt, zeigt ein Schild neben der Mo
 
 ## Klapptriebwerk
 
-![Fährt aus, draußen, läuft, Warnung](klapptriebwerk.png)
+![Fährt aus, bereit, läuft, Warnung](klapptriebwerk.png)
 
-Von links:
+Der Ring über dem Segler ist der Impeller. Er steht immer gleich hoch, den Zustand zeigen Farbe und Pfeil. Von links:
 
-1. **Fährt aus:** Impeller und Pfeil in Orange. Beim Einfahren zeigt der Pfeil nach unten.
-2. **Draußen:** Der Impeller steht.
-3. **Läuft:** Der Impeller dreht sich.
+1. **Fährt aus:** Ring und Pfeil in Orange. Beim Einfahren zeigt der Pfeil nach unten.
+2. **Bereit:** Ring in Grün. Der Impeller ist draußen und steht.
+3. **Läuft:** Ring in Weiß (im hellen Schema dunkel), zwei rote Bögen kreisen darum.
 4. **Warnung:** Der Impeller ist an, aber nicht ganz draußen. **Motor sofort ausschalten.**
 
 Ist das Triebwerk eingefahren und der Motor aus, siehst du die normale Flugphase. Nur in der Phase „Power“ bleibt der Segler zu sehen.

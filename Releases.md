@@ -1,3 +1,14 @@
+# 27.1.0-dev5
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- New symbol for the retractable engine: a ring above the glider, in the line style of the tow release. Orange with an arrow = moving, green = ready, circling arcs = running.
+- The red warning tile (impeller running, not fully out) now always shows the impeller.
+
+Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
+
+***
+
 # 27.1.0-dev4
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.

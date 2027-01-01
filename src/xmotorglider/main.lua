@@ -583,8 +583,11 @@ local function paintPhase(name, running, locked, c)
   end
 end
 
--- Klapptriebwerk: Segler von vorn, Impeller fährt auf dem Pylon aus dem Rumpf.
+-- Klapptriebwerk: Segler von vorn, Impeller als Ring auf kurzem Arm. Der Ring steht
+-- immer gleich hoch, den Zustand zeigt die Farbe: orange mit Pfeil = fährt, grün = bereit,
+-- weiß mit kreisenden Bögen = läuft.
 -- pos = 0 (drin) ... 1 (draußen), move = 1 fährt aus, -1 fährt ein, 0 steht
+local ENGINE_Y = 67                     -- Mitte des Rings in der Kachel
 local function paintEngine(name, e, c)
   local kind = phaseKind(name)
   local warn = e.run and e.pos < 0.98
@@ -607,19 +610,20 @@ local function paintEngine(name, e, c)
     local m = phaseMask(mask)
     if m then lcd.color(col); lcd.drawMask(math.floor(x0 + x * k + 0.5), math.floor(y0 + y * k + 0.5), m) end
   end
-  if e.pos > 0 then
-    local cy  = 122 - 75 * e.pos
-    local col = (e.run and fg) or (e.move ~= 0 and c.motor) or c.mute
-    -- alles unterhalb der Tragfläche steckt im Rumpf
-    lcd.setClipping(x0, y0, math.floor(196 * k), math.floor(106 * k))
-    put("rad" .. (e.run and math.floor(now() * 10) % 3 or 0), 98 - 31, cy - 31, col)
-    lcd.color(col)
-    lcd.drawFilledRectangle(math.floor(x0 + 94.5 * k), math.floor(y0 + (cy + 28) * k), math.max(3, math.floor(7 * k)), math.max(1, math.floor((78 - cy) * k)))
-    if e.run and not warn then put("bogen", 98 - 42, cy - 42, c.power) end
-    if e.move ~= 0 and not warn then put(e.move > 0 and "pfeil_auf" or "pfeil_ab", 98 - 18, cy - 48, c.motor) end
-    lcd.setClipping()
+  if e.pos > 0 or warn then
+    local cy  = ENGINE_Y
+    local arm = (warn and fg) or (e.move ~= 0 and c.motor) or c.up
+    local col = e.run and fg or arm
+    local w   = math.max(3, math.floor(6 * k + 0.5))
+    lcd.color(arm)
+    lcd.drawFilledRectangle(math.floor(x0 + 98 * k - w / 2 + 0.5), math.floor(y0 + (cy + 25) * k), w, math.ceil(12 * k))
+    put("ring", 98 - 31, cy - 31, col)
+    if e.run and not warn then put("bogen" .. math.floor(now() * 10) % 6, 98 - 38, cy - 38, c.power) end
+    if e.move ~= 0 and not warn then
+      local off = 4 - math.floor(now() * 10) % 5 * 2        -- wandert in Fahrtrichtung
+      put(e.move > 0 and "pfeil_auf" or "pfeil_ab", 140 - 13, cy - 9 + off * e.move, c.motor)
+    end
   end
-  put("haube", 0, 0, bg)
   put("flieger", 0, 0, fg)
   if warn then put("achtung", 158, 8, c.white)
   elseif e.locked and e.pos == 0 then stamp("lock", 618, D.compact and 336 or 328, fg) end
