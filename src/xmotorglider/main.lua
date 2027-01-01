@@ -551,6 +551,19 @@ local function paintHook(open, c)
   if open then stamp("seil_auf", 102, 303, c.motor) else stamp("seil_zu", 102, 303, c.up) end
 end
 
+-- Uhrzeit als Kapsel: Rahmen und Uhrenfeld gedämpft, Ziffern hell. Die Zeiger gehen mit
+-- (Minuten in 5er-, Stunden in halben Schritten).
+local function paintClock(c)
+  local s = dateStr("%H:%M")
+  stamp("uhr_kapsel", 14, 424, c.mute)
+  local h, m = tonumber(string.sub(s, 1, 2)), tonumber(string.sub(s, 4, 5))
+  if h and m then
+    stamp("uhr_h" .. (h % 12 * 2 + m // 30), 14, 424, c.panel)
+    stamp("uhr_m" .. m // 5, 14, 424, c.panel)
+  end
+  number(D.compact and 53 or 72, 462, s, D.n.sum, c.fg)
+end
+
 local function phaseTitle(name, col)
   -- größte Schrift, in die der Name passt
   local fonts = D.compact and { FONT_S_BOLD, FONT_XS_BOLD } or { FONT_L_BOLD, FONT_STD_BOLD, FONT_S_BOLD }
@@ -1191,8 +1204,7 @@ function flight.paint(w)
   text(18, 326, "@i18n(flight.time)@", D.label, c.mute)
   local ft = fmtMMSS(flightT)
   number(15, 404, ft, #ft > 5 and N.timeLong or N.time, fcol)
-  text(18, 460, "@i18n(flight.clock)@", D.label, c.mute)
-  number(96, 460, dateStr("%H:%M"), N.max, c.fg)
+  paintClock(c)
 
   if w.hookOpen ~= nil then paintHook(w.hookOpen, c) end
 

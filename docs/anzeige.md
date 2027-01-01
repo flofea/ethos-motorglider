@@ -15,7 +15,7 @@
 | **Speed** | Aktuelle Geschwindigkeit, rechts daneben die höchste des Flugs (**Max**). Nur mit GPS |
 | **Distanz** | Entfernung zum Modell. Nur mit GPS |
 | **Flugzeit** | Dauer des Flugs |
-| **Uhrzeit** | Uhrzeit des Senders |
+| **Uhrzeit** (Kapsel mit Uhr) | Uhrzeit des Senders |
 | **Motor** | Motorlaufzeit, orange solange der Motor läuft. Nur mit Motor |
 | **Akku** | Restkapazität, der Strich im Balken markiert die Reserve. Nur mit Motor |
 | **Zelle** | Zellspannung |

@@ -1,3 +1,13 @@
+# 27.1.0-dev6
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- The time of day now sits in a capsule with a small clock instead of the label, with larger digits. Same place as before.
+
+Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
+
+***
+
 # 27.1.0-dev5
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
