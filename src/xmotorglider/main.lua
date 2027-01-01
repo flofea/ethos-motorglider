@@ -10,7 +10,7 @@
 ]]
 
 local DIR         = "SCRIPTS:/xmotorglider/"   -- wie "tgt_name" in .vscode/deploy.json
-local LOG_DIR     = "LOGS:/motorsegler"
+local LOG_DIR     = "LOGS:/xmotorglider"
 local START_SPEED = 20     -- km/h: darüber gilt das Modell als fliegend
 local START_ALT   = 15     -- m:    alternativ Höhe über dem Boden
 local START_TIME  = 2      -- s:    so lange muss die Start-Bedingung anliegen
