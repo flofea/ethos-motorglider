@@ -9,8 +9,8 @@
 ## Schnellstart
 
 1. **Antrieb** und **GPS** passend zum Modell wählen. Felder, die nicht dazu passen, sind danach gesperrt.
-2. **Vario** und **Höhe** zuweisen, mit GPS auch **Speed** und **Distanz**.
-3. Mit Motor: **Akku %**, **Zellspannung** und **Motor** zuweisen.
+2. **Vario**, **Höhe** und **Zellspannung** zuweisen, mit GPS auch **Speed** und **Distanz**.
+3. Mit Motor: **Akku %** und **Motor** zuweisen.
 4. Mit Klapptriebwerk: **Triebwerk ausfahren** zuweisen und beide **Fahrzeiten** stoppen und eintragen.
 
 Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
@@ -22,7 +22,7 @@ Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | Antrieb | Motor | Ohne, Motor oder Klapptriebwerk |
-| GPS | Ja | Bei „Nein“ ersetzen Flugzeit und Höhengewinn die Felder Speed und Distanz |
+| GPS | Ja | Bei „Nein“ entfallen Speed und Distanz, Höhe und Verlauf werden größer |
 
 ### Sensoren für alle Modelle
 
@@ -33,6 +33,7 @@ Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 | Speed | – | Geschwindigkeit in **km/h**, nur mit GPS |
 | Distanz | – | Entfernung in m, nur mit GPS |
 | Flugtimer | – | Optional: zeigt einen Ethos-Timer statt der eigenen Flugzeit |
+| Zellspannung | – | Spannung in V |
 | Empfängerspannung | `RxBatt`, falls vorhanden | Spannung in V |
 | Signal | `RSSI`, falls vorhanden | Empfangsqualität, mit der Einheit des Sensors |
 
@@ -46,7 +47,6 @@ Gesperrt bei Antrieb „Ohne“.
 |---|---|---|
 | Akku % | – | Restkapazität in Prozent |
 | Reserve | 30 % | Ab hier wird der Akku rot, ab 10 Punkten darüber orange |
-| Zellspannung | – | Spannung in V |
 | Motor (Kanal/Schalter/Strom) | – | Woran das Widget erkennt, dass der Motor läuft |
 | Motor an über | 0 | Der Motor gilt als laufend, wenn die Quelle über diesem Wert liegt |
 | Motor scharf | – | Optional: Quelle für die Motorfreigabe. Über 0 bedeutet scharf, sonst gesperrt |
@@ -82,6 +82,6 @@ Das Widget **Motorsegler Historie** hat nur die Einstellung „Farben“.
 - **Auto:** Ein Rundflug von etwa 95 Sekunden läuft in Schleife. Auch Flugphase und Motor sind simuliert. Ist unter „Motor scharf“ eine Quelle gewählt, zeigt das Schild den **echten** Zustand. Ohne Quelle zeigt die Demo nur „scharf“, nie „gesperrt“.
 - **Manuell:** Du fliegst durch Kippen des Senders oder mit einer eigenen Quelle. Flugphase, Motor und Motorfreigabe sind echt.
 
-Ein orangefarbenes Feld „DEMO“ kennzeichnet die Werte, und ins Logbuch gelangen sie nie. Erkennt das Widget einen echten Start, zeigt es sofort die echten Werte.
+Ein Schild „DEMO“ im Variofeld kennzeichnet die Werte, und ins Logbuch gelangen sie nie. Erkennt das Widget einen echten Start, zeigt es sofort die echten Werte.
 
 > **Vor dem Fliegen ausschalten.** Bis zur Starterkennung siehst du sonst Fantasiewerte, auch beim Akku.

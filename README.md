@@ -12,7 +12,8 @@ Flight screen and flight history for motorgliders and gliders on **FrSky Ethos**
 
 ## Features
 
-- **Motorglider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, battery, cell voltage, motor time and flight phase
+- **Motorglider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, flight time, clock, motor time, battery, cell and receiver voltage and flight phase
+- Every value has a fixed place on all models, maximum values are shown next to the live value
 - **Motorglider History**: every flight of the model, with totals and best values
 - **Propulsion:** none, motor or retractable engine. **GPS:** yes or no
 - Dark and light colors, demo mode, English and German

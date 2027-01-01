@@ -2,11 +2,11 @@
   "manifestVersion": 1,
   "name": "Motorglider",
   "key": "com.flofea.motorsegler",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "introduction": "Flight screen and flight history for motorgliders and gliders (X20 series, 800x480).",
   "releaseNotes": {
     "format": "markdown",
-    "content": "## 0.3.0\n- Uses much less memory with long logbooks\n- Stops itself after repeated errors\n- Ignores invalid sensor values\n- Flights survive switching the radio off\n- Demo shows the real arming state\n- Logbook stores the year"
+    "content": "## 0.4.0\n- New layout: every value has a fixed place on all models\n- Maximum values next to the live value\n- Clock, cell and receiver voltage always visible\n- Larger altitude without GPS\n\n## 0.3.0\n- Uses much less memory with long logbooks\n- Stops itself after repeated errors\n- Ignores invalid sensor values\n- Flights survive switching the radio off\n- Demo shows the real arming state\n- Logbook stores the year"
   },
   "folder": "motorsegler",
   "files": [

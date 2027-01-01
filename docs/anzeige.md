@@ -10,15 +10,16 @@
 
 | Feld | Bedeutung |
 |---|---|
-| **Vario** | Grün bei Steigen, rot bei starkem Sinken, dazwischen neutral. Der Balken reicht bis ±5 m/s, die Zahl geht weiter |
-| **Höhe** | Aktuelle Höhe, darunter der Verlauf der letzten 3 Minuten |
-| **Distanz** | Entfernung zum Modell |
-| **Max** (rechts) | Größte Höhe des Flugs |
-| **Speed / Max** | Aktuelle und höchste Geschwindigkeit des Flugs |
-| **Akku** | Restkapazität, der Strich im Balken markiert die Reserve |
-| **Zelle** | Zellspannung |
-| **Motor** | Motorlaufzeit, orange solange der Motor läuft |
+| **Vario** | Grün bei Steigen, rot bei starkem Sinken, dazwischen neutral. Der Balken reicht bis ±5 m/s, die Zahl geht weiter. **Max** ist das beste Steigen des Flugs, geglättet, ein einzelner Ausreißer zählt also kaum |
+| **Höhe** | Aktuelle Höhe, links daneben die größte Höhe des Flugs (**Max**), darunter der Verlauf der letzten 3 Minuten. Ab 1000 m wird die Zahl etwas kleiner |
+| **Speed** | Aktuelle Geschwindigkeit, rechts daneben die höchste des Flugs (**Max**). Nur mit GPS |
+| **Distanz** | Entfernung zum Modell. Nur mit GPS |
 | **Flugzeit** | Dauer des Flugs |
+| **Uhrzeit** | Uhrzeit des Senders |
+| **Motor** | Motorlaufzeit, orange solange der Motor läuft. Nur mit Motor |
+| **Akku** | Restkapazität, der Strich im Balken markiert die Reserve. Nur mit Motor |
+| **Zelle** | Zellspannung |
+| **Empfänger** | Empfängerspannung, klein daneben die Empfangsqualität |
 | **Kachel rechts unten** | Flugphase und Antrieb |
 
 ### Farben im Höhenverlauf
@@ -32,17 +33,19 @@
 
 ## Varianten
 
-Höhe und größte Höhe stehen immer an derselben Stelle. Der Rest passt sich an Antrieb und GPS an.
+Jeder Wert hat einen festen Platz, egal welches Modell geladen ist. Was ein Modell nicht hat, bleibt leer. Was erscheint, bestimmen die Einstellungen **Antrieb** und **GPS**, nicht die Sensoren.
 
 ### Mit Motor, ohne GPS
 
 ![Mit Motor, ohne GPS](ohne-gps.png)
 
-**Gewinn** ist der Höhengewinn seit dem letzten Tiefpunkt. Er beginnt neu, sobald der Motor läuft oder das Modell mehr als 8 m unter den höchsten Punkt des Bartes sinkt. **Best Steigen** ist geglättet, ein einzelner Ausreißer zählt also kaum.
+Ohne GPS entfallen Speed und Distanz. Den Platz bekommen die Höhe und ihr Verlauf.
 
 ### Ohne Motor, mit GPS
 
 ![Ohne Motor, mit GPS](ohne-motor.png)
+
+Ohne Motor bleibt die Spalte mit Motorzeit und Akku leer.
 
 ### Ohne Motor, ohne GPS
 

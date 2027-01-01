@@ -282,8 +282,8 @@ end
 ---------------------------------------------------------------------------
 local D = { sx = 1, sy = 1 }
 local SIZES = {
-  big     = { vario = 156, alt = 128, speed = 118, time = 96, timeLong = 64, val = 50, sum = 42 },
-  compact = { vario = 104, alt = 84,  speed = 78,  time = 64, timeLong = 42, val = 34, sum = 28 },
+  big     = { vario = 156, alt = 128, altBig = 156, altLong = 104, time = 84, timeLong = 64, val = 50, sum = 42, max = 34 },
+  compact = { vario = 104, alt = 84,  altBig = 104, altLong = 78, time = 50, timeLong = 42, val = 34, sum = 28, max = 28 },
 }
 
 local function setup()
@@ -448,13 +448,13 @@ local function propeller(running, col)
 end
 
 -- Warnband an der Stelle des Barogramms: am Boden, solange der Motor scharf ist
-local function paintArmedBand(c)
-  rect(400, 143, 400, 53, c.motor)
-  rect(400, 130, 400, 13, c.ink)
-  rect(400, 196, 400, 13, c.ink)
-  stamp("band", 400, 130, c.motor)
-  stamp("band", 400, 196, c.motor)
-  stamp("@i18n(mask.band)@", 400, 143, c.ink)
+local function paintArmedBand(c, y)
+  rect(400, y + 13, 400, 53, c.motor)
+  rect(400, y, 400, 13, c.ink)
+  rect(400, y + 66, 400, 13, c.ink)
+  stamp("band", 400, y, c.motor)
+  stamp("band", 400, y + 66, c.motor)
+  stamp("@i18n(mask.band)@", 400, y + 13, c.ink)
 end
 
 local function phaseTitle(name, col)
@@ -597,15 +597,6 @@ local function keepPending(w, t)
   writePending(w.logFile, flightRecord(w, t - w.landT), t, w.t0)
 end
 
--- Höhengewinn im aktuellen Bart: ab dem letzten Tiefpunkt, Motorflug zählt nicht
-local function trackGain(o, alt, run)
-  if alt == nil then o.gain = nil return end
-  if o.gLow == nil or run or alt < o.gLow then o.gLow, o.gPeak = alt, alt end
-  if alt > o.gPeak then o.gPeak = alt end
-  if o.gPeak - alt > 8 then o.gLow, o.gPeak = alt, alt end
-  o.gain = alt - o.gLow
-end
-
 -- Stellung des Klapptriebwerks aus Signal und Fahrzeit schätzen
 local function moveFold(o, out, dt, timeOut, timeIn)
   local target = out and 1 or 0
@@ -727,7 +718,6 @@ function flight.wakeup(w)
   w.motorRun = run
   if w.state == "air" then w.flightSec = t - w.t0 - w.landT end
   w.motorTime, w.flightTime = sval(w.motorTimer), sval(w.flightTimer)
-  trackGain(w, alt, run)
   recordBaro(w, t, alt, run)
   if w.demo ~= 0 then demoStep(w, t, dt) end
 
@@ -770,7 +760,7 @@ end
 local function demoReset(d)
   d.maxh, d.maxv, d.pct = 0, 0, 100
   d.motorSec, d.flightSec, d.starts = 0, 0, 0
-  d.bestClimb, d.gLow = 0, nil
+  d.bestClimb = 0
   d.x, d.y, d.heading = 0, 0, 0
 end
 
@@ -840,7 +830,6 @@ function demoStep(w, t, dt)
   if not d.ground then d.bestClimb = math.max(d.bestClimb, d.v) end
   d.rx  = w.rx or 7.9
   d.sig = w.sig or 92 + 4 * math.sin(t * 0.3)
-  trackGain(d, d.h, run)
   d.dst = math.sqrt(d.x * d.x + d.y * d.y)
   recordBaro(d, t, d.h, run and not d.ground)
 end
@@ -855,9 +844,9 @@ local function varioZone(w, v)
   return w.zone
 end
 
-local function paintBaro(b, c)
+local function paintBaro(b, c, yt, yb)
   local n = #b
-  local x0, x1, yb, yt = 400, 800, 207, 134
+  local x0, x1 = 400, 800
   rect(x0, yb, x1 - x0, 2, c.line)
   if n < 2 then return end
   local lo, hi = 0, 50
@@ -922,23 +911,32 @@ function flight.paint(w)
   text(384, 34, "@i18n(flight.vario)@", D.label, ink, RIGHT)
   number(386, 200, fmtVario(d.v), N.vario, ink, true)
   text(384, 246, "m/s", D.row, ink, RIGHT)
+  text(144, 246, "@i18n(flight.max)@", D.label, ink)
+  number(186, 246, d.bestClimb and fmtVario(d.bestClimb) or "--", N.max, ink)
 
-  -- Höhe, Barogramm, Max, Distanz
+  -- Höhe, Max und Barogramm. Mit GPS stehen Speed und Distanz darunter,
+  -- ohne GPS bekommen Höhe und Barogramm den ganzen Platz.
+  local gps = w.gps == 1
   local ground = d.ground or (not demo and w.state ~= "air")
-  if d.armed and ground then paintArmedBand(c) else paintBaro(d.baro, c) end
+  if d.armed and ground then paintArmedBand(c, gps and 130 or 200)
+  elseif gps then paintBaro(d.baro, c, 134, 207)
+  else paintBaro(d.baro, c, 178, 298) end
   text(424, 34, "@i18n(flight.altitude)@", D.label, c.mute)
   text(424, 58, "@i18n(flight.last3)@", D.unit, c.mute)
-  number(754, 112, fmtInt(d.h), N.alt, c.fg, true)
-  text(782, 112, "m", D.row, c.fg, RIGHT)
-  if w.gps == 1 then
-    text(424, 236, "@i18n(flight.distance)@", D.label, c.mute)
-    valueUnit(424, 284, fmtInt(d.dst), "m", N.val, c.fg, c)
-  else
-    text(424, 236, "@i18n(flight.gain)@", D.label, c.mute)
-    valueUnit(424, 284, d.gain and "+" .. fmtInt(d.gain) or "--", "m", N.val, c.fg, c)
+  text(424, 92, "@i18n(flight.max)@", D.label, c.mute)
+  number(466, 92, fmtInt(d.maxh), N.max, c.fg)
+  local alt, yAlt = fmtInt(d.h), gps and 112 or 140
+  -- vierstellig kleiner, sonst stößt die Höhe an Max
+  number(754, yAlt, alt, #alt > 3 and N.altLong or (gps and N.alt or N.altBig), c.fg, true)
+  text(782, yAlt, "m", D.row, c.fg, RIGHT)
+  if gps then
+    text(424, 236, "@i18n(flight.speed)@", D.label, c.mute)
+    valueUnit(424, 284, fmtInt(d.spd), "km/h", N.val, c.fg, c)
+    local mw = number(592, 236, fmtInt(d.maxv), N.max, c.fg, true)
+    text(586 - mw / D.sx, 236, "@i18n(flight.max)@", D.label, c.mute, RIGHT)
+    text(620, 236, "@i18n(flight.distance)@", D.label, c.mute)
+    valueUnit(620, 284, fmtInt(d.dst), "m", N.val, c.fg, c)
   end
-  text(620, 236, "@i18n(flight.max)@", D.label, c.mute)
-  valueUnit(620, 284, fmtInt(d.maxh), "m", N.val, c.fg, c)
 
   -- Unterer Bereich
   local reserve = w.reserve or 30
@@ -955,55 +953,33 @@ function flight.paint(w)
   local motorT  = not own and w.motorTime or d.motorSec
   local flightT = not own and w.flightTime or d.flightSec
   local fcol = flightT < 0 and c.bad or c.fg
-  local best = d.bestClimb and fmtVario(d.bestClimb) or "--"
   local rx   = d.rx and comma(string.format("%.1f", d.rx)) or "--"
 
-  -- Links: mit GPS Speed, ohne GPS Flugzeit
-  if w.gps == 1 then
-    text(18, 326, "@i18n(flight.speed)@", D.label, c.mute)
-    text(212, 326, "km/h", D.unit, c.mute, RIGHT)
-    number(14, 419, fmtInt(d.spd), N.speed, c.fg)
-    text(18, 460, "@i18n(flight.max)@", D.label, c.mute)
-    number(212, 460, fmtInt(d.maxv), N.sum, c.warn, true)
-  else
-    text(18, 326, "@i18n(flight.time)@", D.label, c.mute)
-    local long = math.abs(flightT) >= 3600
-    number(14, long and 398 or 410, fmtMMSS(flightT), long and N.timeLong or N.time, fcol)
-    text(18, 460, D.compact and "@i18n(flight.best)@" or "@i18n(flight.best_climb)@", D.label, c.mute)
-    number(212, 460, best, N.sum, c.warn, true)
+  -- Links, bei jedem Modell gleich: Flugzeit und Uhrzeit
+  text(18, 326, "@i18n(flight.time)@", D.label, c.mute)
+  local ft = fmtMMSS(flightT)
+  number(15, 404, ft, #ft > 5 and N.timeLong or N.time, fcol)
+  text(18, 460, "@i18n(flight.clock)@", D.label, c.mute)
+  number(96, 460, dateStr("%H:%M"), N.max, c.fg)
+
+  -- Mitte: Motor und Akku, ohne Motor bleibt der Platz frei
+  if w.drive ~= DRIVE_NONE then
+    local mc = d.motorRun and c.warn or nil
+    cell(236, 326, "@i18n(flight.motor)@", fmtMMSS(motorT), "", mc or (motorT < 0 and c.bad) or nil, mc)
+    if d.armed ~= nil then              -- Schild: gleiche Form, scharf laut, gesperrt leise
+      stamp("pill", 298, 308, d.armed and c.motor or c.idle)
+      stamp(d.armed and "@i18n(mask.armed)@" or "@i18n(mask.locked)@", 298, 308, d.armed and c.ink or c.fg)
+    end
+    cell(236, 414, "@i18n(flight.battery)@", fmtInt(d.pct), "%", pc)
+    rect(298, 404, 98, 8, c.line)
+    if d.pct then rect(298, 404, 0.98 * math.max(0, math.min(100, d.pct)), 8, pc) end
+    rect(298 + 0.98 * reserve - 1, 400, 3, 16, c.fg)
   end
 
-  -- Mitte: Antrieb oder, ohne Motor, Empfänger und Signal
-  if w.drive == DRIVE_NONE then
-    if w.gps == 1 then
-      cell(236, 326, "@i18n(flight.receiver)@", rx, "V")
-      cell(430, 326, "@i18n(flight.signal)@", fmtInt(d.sig), w.sigUnit or "%")
-      cell(236, 414, "@i18n(flight.time)@", fmtMMSS(flightT), "", fcol)
-      cell(430, 414, "@i18n(flight.best_climb)@", best, "m/s")
-    else
-      text(236, 326, "@i18n(flight.receiver)@", D.label, c.mute)
-      text(400, 326, "V", D.unit, c.mute, RIGHT)
-      number(232, 410, rx, N.time, c.fg)
-      text(430, 326, "@i18n(flight.signal)@", D.label, c.mute)
-      text(588, 326, w.sigUnit or "%", D.unit, c.mute, RIGHT)
-      number(426, 410, fmtInt(d.sig), N.time, c.fg)
-    end
-  else
-    cell(236, 326, "@i18n(flight.battery)@", fmtInt(d.pct), "%", pc)
-    rect(236, 381, 160, 8, c.line)
-    if d.pct then rect(236, 381, 160 * math.max(0, math.min(100, d.pct)) / 100, 8, pc) end
-    rect(236 + 1.6 * reserve - 1, 377, 3, 16, c.fg)
-    text(396, 326, "@i18n(flight.reserve)@" .. reserve .. " %", D.unit, c.mute, RIGHT)
-    cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V")
-    local mc = d.motorRun and c.warn or nil
-    cell(236, 414, "@i18n(flight.motor)@", fmtMMSS(motorT), "", mc or (motorT < 0 and c.bad) or nil, mc)
-    if d.armed ~= nil then              -- Schild: gleiche Form, scharf laut, gesperrt leise
-      stamp("pill", 298, 396, d.armed and c.motor or c.idle)
-      stamp(d.armed and "@i18n(mask.armed)@" or "@i18n(mask.locked)@", 298, 396, d.armed and c.ink or c.fg)
-    end
-    if w.gps == 1 then cell(430, 414, "@i18n(flight.time)@", fmtMMSS(flightT), "", fcol)
-    else cell(430, 414, "@i18n(flight.receiver)@", rx, "V") end
-  end
+  -- Daneben, bei jedem Modell gleich: Zelle, Empfänger und Signal
+  cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V")
+  cell(430, 414, "@i18n(flight.receiver)@", rx, "V")
+  if d.sig then text(590, 460, fmtInt(d.sig) .. " " .. (w.sigUnit or "%"), D.label, c.mute, RIGHT) end
 
   -- Rechts: Flugphase, beim Klapptriebwerk auch der Impeller
   local phase = d.phase or currentPhase()
@@ -1014,9 +990,9 @@ function flight.paint(w)
     paintPhase(phase, d.motorRun, d.armed == false, c)
   end
   if demo then
-    rect(408, 70, 152, 58, c.motor)
-    text(484, 95, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, c.ink, CENTERED)
-    text(484, 120, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, c.ink, CENTERED)
+    rect(112, 14, 152, 58, c.ink)
+    text(188, 39, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, c.motor, CENTERED)
+    text(188, 64, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, c.motor, CENTERED)
   end
 end
 
@@ -1040,11 +1016,11 @@ function flight.configure(w)
   add(gpsF, addSource(w, "@i18n(config.speed)@", "speed"))
   add(gpsF, addSource(w, "@i18n(config.distance)@", "dist"))
   addSource(w, "@i18n(config.flight_timer)@", "flightTimer")
+  addSource(w, "@i18n(config.cell)@", "cell")
   addSource(w, "@i18n(config.receiver)@", "rxSrc")
   addSource(w, "@i18n(config.signal)@", "sigSrc")
   add(motorF, addSource(w, "@i18n(config.battery)@", "akku"))
   add(motorF, addNumber(w, "@i18n(config.reserve)@", "reserve", 0, 100, "%", 30))
-  add(motorF, addSource(w, "@i18n(config.cell)@", "cell"))
   add(motorF, addSource(w, "@i18n(config.motor_source)@", "motor"))
   add(motorF, addNumber(w, "@i18n(config.motor_on)@", "motorOn", -1024, 1024))
   add(motorF, addSource(w, "@i18n(config.armed)@", "armedSrc"))

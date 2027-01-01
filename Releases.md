@@ -10,6 +10,9 @@ In development, no release yet.
 
 Since 0.1.0:
 
+- New flight screen layout: every value has a fixed place on all models, maximum values are shown next to the live value
+- Flight time, clock, cell voltage and receiver voltage are always visible; without GPS the altitude is larger
+- The altitude gain is no longer shown
 - Flights are no longer lost when the radio is switched off right after landing
 - The demo never shows a made-up "locked" state, with a source selected it shows the real one
 - The logbook stores the year (`YYYY-MM-DD`)

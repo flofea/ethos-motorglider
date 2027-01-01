@@ -12,7 +12,8 @@ Flugscreen und Flughistorie für Motorsegler und Segler auf **FrSky-Ethos**-Send
 
 ## Funktionen
 
-- **Motorsegler Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Akku, Zellspannung, Motorzeit und Flugphase
+- **Motorsegler Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Flugzeit, Uhrzeit, Motorzeit, Akku, Zell- und Empfängerspannung und Flugphase
+- Jeder Wert hat bei allen Modellen einen festen Platz, Maximalwerte stehen direkt beim Messwert
 - **Motorsegler Historie**: alle Flüge des Modells mit Summen und Bestwerten
 - **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
 - Dunkle und helle Farben, Demo-Modus, Deutsch und Englisch
