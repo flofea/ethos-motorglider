@@ -94,16 +94,37 @@ Ist das Triebwerk eingefahren und der Motor aus, siehst du die normale Flugphase
 
 ## Warnungen
 
+![Motor scharf, drei Melder, rote Warnung im Flug und 10 Sekunden später](warnungen.png)
+
+Warnmelder stehen an der Stelle des Höhenverlaufs, höchstens drei nebeneinander, Rot zuerst. „Motor scharf“ bekommt am Boden immer einen Platz.
+
+| Melder | Farbe | Wann |
+|---|---|---|
+| **IMPELLER MOTOR AUS!** | Rot | Der Impeller läuft, ohne ganz draußen zu sein. Auch die Kachel rechts unten wird rot |
+| **GYRO AN** | Rot | Am Boden und in den ersten 10 Sekunden im Flug |
+| **TELEMETRIE WEG** | Rot | Im Flug liefern alle Sensoren seit 1 Sekunde nichts mehr. Bleibt höchstens 60 Sekunden stehen |
+| **ZELLE**, **EMPFÄNGER** | Gelb oder Rot | Die Spannung liegt 3 Sekunden lang unter dem Grenzwert aus den Einstellungen |
+| **AKKU** | Gelb oder Rot | Gelb bis 10 Prozentpunkte über der Reserve, rot ab der Reserve |
+| **MOTOR SCHARF** | Gelb | Modell am Boden und Motor freigegeben |
+| **GYRO AUS**, **MOTOR GESPERRT** | Grau | Geprüft und in Ordnung, nur am Boden |
+
+Der Rest des Bildschirms verliert Farbe, damit die Warnung auffällt. Werte, die zu einer Warnung gehören, bleiben farbig:
+
+- **Gelb:** am Boden zum Teil entfärbt, im Flug gar nicht.
+- **Rot:** am Boden ganz grau, im Flug für 10 Sekunden. Danach kommt die Farbe zurück, der Melder bleibt stehen. Eine neue rote Warnung entfärbt wieder.
+
+Außerdem:
+
 | Anzeige | Bedeutung |
 |---|---|
-| Gelb-schwarzes Band „MOTOR SCHARF“ | Modell am Boden und Motor freigegeben |
-| Kachel in Koralle mit Warndreieck | Impeller läuft, ohne ganz draußen zu sein |
-| Akku orange | Höchstens 10 Prozentpunkte über der Reserve |
-| Akku rot | Reserve erreicht |
 | Zeit rot mit Minus | Der gewählte Ethos-Timer ist abgelaufen |
 | `--` | Kein Sensor gewählt, Telemetrie weg oder unsinniger Wert |
 | „Widget angehalten“ | Fünf interne Fehler. Das Widget hat sich abgeschaltet und zeigt nichts mehr an, bis der Sender neu startet |
 
-![Warnband Motor scharf](warnband.png)
+> Gyro, Kupplung und Motorfreigabe kennt das Widget nur als Signal des Senders. Was Empfänger, Gyro oder Mechanik daraus machen, sieht es nicht. Alle Warnungen sind nur zu sehen, das Widget piept und spricht nicht.
 
-Das Band braucht eine Quelle bei „Motor scharf“. Alle Warnungen sind nur zu sehen, das Widget piept und spricht nicht.
+## Schleppkupplung
+
+![Kupplung zu und offen](schleppkupplung.png)
+
+Neben der Flugzeit, sobald in den Einstellungen eine Quelle gewählt ist: links der Segler, rechts der Schlepper. Seil durchgehend bedeutet **zu**, getrennt bedeutet **offen**.

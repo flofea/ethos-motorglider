@@ -13,6 +13,8 @@
 ## Features
 
 - **XMotorGlider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, flight time, clock, motor time, battery, cell and receiver voltage and flight phase
+- **Warning lights** for gyro, motor armed, impeller, battery, cell, receiver and telemetry, while the rest of the screen turns gray
+- Tow release open or closed
 - Every value has a fixed place on all models, maximum values are shown next to the live value
 - **XMotorGlider History**: every flight of the model, with totals and best values
 - **Propulsion:** none, motor or retractable engine. **GPS:** yes or no
@@ -47,4 +49,4 @@ The code is in `src/xmotorglider/`, the texts are in `i18n/`. A tag such as `sna
 
 ## License
 
-The widget (`src/`, `i18n/`, `docs/`) is released under the [MIT License](LICENSE), except for the radio photo in `docs/x20rs-*.gif`, which is © FrSky. FrSky and X20RS are names of FrSky; this is not an official FrSky project. The build and deploy tooling (`.vscode/`, `bin/`, `.github/`) comes from the FrSky template linked above. The digits are drawn from the [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) typeface (SIL Open Font License).
+The widget (`src/`, `i18n/`, `docs/`) currently has no open-source license. The radio photo in `docs/x20rs-*.gif` is © FrSky. FrSky and X20RS are names of FrSky; this is not an official FrSky project. The build and deploy tooling (`.vscode/`, `bin/`, `.github/`) comes from the FrSky template linked above. The digits are drawn from the [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) typeface (SIL Open Font License).

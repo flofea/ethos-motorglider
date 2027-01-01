@@ -13,6 +13,8 @@
 ## Funktionen
 
 - **XMotorGlider Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Flugzeit, Uhrzeit, Motorzeit, Akku, Zell- und Empfängerspannung und Flugphase
+- **Warnmelder** für Gyro, Motor scharf, Impeller, Akku, Zelle, Empfänger und Telemetrie. Der übrige Bildschirm wird dabei grau
+- Schleppkupplung offen oder zu
 - Jeder Wert hat bei allen Modellen einen festen Platz, Maximalwerte stehen direkt beim Messwert
 - **XMotorGlider Historie**: alle Flüge des Modells mit Summen und Bestwerten
 - **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
@@ -49,4 +51,4 @@ Der Code liegt in `src/xmotorglider/`, die Texte in `i18n/`. Ein Tag wie `snapsh
 
 ## Lizenz
 
-Das Widget (`src/`, `i18n/`, `docs/`) steht unter der [MIT-Lizenz](LICENSE), ausgenommen das Senderfoto in `docs/x20rs-*.gif` (© FrSky). FrSky und X20RS sind Namen von FrSky, dies ist kein offizielles FrSky-Projekt. Die Werkzeuge zum Bauen und Übertragen (`.vscode/`, `bin/`, `.github/`) stammen aus dem oben verlinkten FrSky-Template. Die Ziffern sind aus der Schrift [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) gezeichnet (SIL Open Font License).
+Das Widget (`src/`, `i18n/`, `docs/`) hat derzeit keine Open-Source-Lizenz. Senderfoto in `docs/x20rs-*.gif`: © FrSky. FrSky und X20RS sind Namen von FrSky, dies ist kein offizielles FrSky-Projekt. Die Werkzeuge zum Bauen und Übertragen (`.vscode/`, `bin/`, `.github/`) stammen aus dem oben verlinkten FrSky-Template. Die Ziffern sind aus der Schrift [Saira Condensed](https://fonts.google.com/specimen/Saira+Condensed) gezeichnet (SIL Open Font License).

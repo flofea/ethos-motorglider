@@ -8,7 +8,6 @@
     "date_year": "%s.%s.%s"
   },
   "mask": {
-    "band": "bandtext",
     "armed": "scharf",
     "locked": "gesperrt"
   },
@@ -34,6 +33,21 @@
     "not_real": "keine echten Werte",
     "clock": "UHRZEIT",
     "best_climb": "BEST STEIGEN"
+  },
+  "plate": {
+    "gyro": "GYRO",
+    "on": "AN",
+    "off": "AUS",
+    "motor": "MOTOR",
+    "armed": "SCHARF",
+    "locked": "GESPERRT",
+    "impeller": "IMPELLER",
+    "motor_off": "MOTOR AUS!",
+    "battery": "AKKU",
+    "cell": "ZELLE",
+    "receiver": "EMPFÄNGER",
+    "telemetry": "TELEMETRIE",
+    "lost": "WEG"
   },
   "phase": {
     "thermal": "Thermik",
@@ -77,7 +91,21 @@
     "off": "Aus",
     "manual": "Manuell",
     "demo_vario": "Demo manuell: Vario",
-    "demo_speed": "Demo manuell: Speed"
+    "demo_speed": "Demo manuell: Speed",
+    "cell_warn": "Zelle gelb unter (0 = aus)",
+    "cell_bad": "Zelle rot unter (0 = aus)",
+    "rx_warn": "Empfänger gelb unter (0 = aus)",
+    "rx_bad": "Empfänger rot unter (0 = aus)",
+    "gyro": "Gyro (Kanal/Schalter)",
+    "gyro_dir": "Gyro an, wenn Quelle",
+    "gyro_on": "Gyro-Schwelle",
+    "above": "über Schwelle",
+    "below": "unter Schwelle",
+    "both": "in beide Richtungen",
+    "hook": "Schleppkupplung",
+    "hook_dir": "Kupplung offen",
+    "above0": "über 0",
+    "below0": "unter 0"
   },
   "history": {
     "flights": "FLÜGE",

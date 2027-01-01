@@ -11,7 +11,9 @@
 1. **Antrieb** und **GPS** passend zum Modell wählen. Felder, die nicht dazu passen, sind danach gesperrt.
 2. **Vario**, **Höhe** und **Zellspannung** zuweisen, mit GPS auch **Speed** und **Distanz**.
 3. Mit Motor: **Akku %** und **Motor** zuweisen.
-4. Mit Klapptriebwerk: **Triebwerk ausfahren** zuweisen und beide **Fahrzeiten** stoppen und eintragen.
+4. **Gyro** und **Schleppkupplung** zuweisen, falls vorhanden. Beide Stellungen am Boden durchschalten und mit der Anzeige vergleichen.
+5. **Grenzwerte** für Zelle und Empfänger eintragen. Ohne Werte gibt es dafür keine Warnung.
+6. Mit Klapptriebwerk: **Triebwerk ausfahren** zuweisen und beide **Fahrzeiten** stoppen und eintragen.
 
 Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 
@@ -36,6 +38,13 @@ Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 | Zellspannung | – | Spannung in V |
 | Empfängerspannung | `RxBatt`, falls vorhanden | Spannung in V |
 | Signal | `RSSI`, falls vorhanden | Empfangsqualität, mit der Einheit des Sensors |
+| Zelle gelb unter / rot unter | 0 (aus) | Grenzwerte für die Warnung, in V |
+| Empfänger gelb unter / rot unter | 0 (aus) | Grenzwerte für die Warnung, in V |
+| Gyro (Kanal/Schalter) | – | Optional: woran das Widget erkennt, dass der Gyro an ist |
+| Gyro an, wenn Quelle | über Schwelle | Über oder unter der Schwelle, oder in beide Richtungen davon entfernt (für Gain-Kanäle, bei denen die Mitte „aus“ ist) |
+| Gyro-Schwelle | 0 | Bei „in beide Richtungen“ einen kleinen Abstand zur Mitte eintragen |
+| Schleppkupplung | – | Optional: Kanal oder Schalter der Kupplung |
+| Kupplung offen | über 0 | Über 0 oder unter 0, je nach Laufrichtung |
 
 > Das Widget rechnet keine Einheiten um. Liefert der Speed-Sensor zum Beispiel Knoten, stimmen Anzeige und Flugerkennung nicht.
 
@@ -46,7 +55,7 @@ Gesperrt bei Antrieb „Ohne“.
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | Akku % | – | Restkapazität in Prozent |
-| Reserve | 30 % | Ab hier wird der Akku rot, ab 10 Punkten darüber orange |
+| Reserve | 30 % | Ab hier wird der Akku rot, ab 10 Punkten darüber gelb |
 | Motor (Kanal/Schalter/Strom) | – | Woran das Widget erkennt, dass der Motor läuft |
 | Motor an über | 0 | Der Motor gilt als laufend, wenn die Quelle über diesem Wert liegt |
 | Motor scharf | – | Optional: Quelle für die Motorfreigabe. Über 0 bedeutet scharf, sonst gesperrt |

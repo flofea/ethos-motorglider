@@ -5,7 +5,8 @@
 
   Beide teilen sich eine CSV-Datei pro Modell: LOGS:/xmotorglider/<Modellname>.csv
   (nicht im Skriptordner, denn dort löscht ein Deploy alle fremden Dateien)
-  Ziffern und Phasen-Symbole liegen als Masken in den Ordnern ziffern/ und phasen/
+  Ziffern und Phasen-Symbole liegen als Masken in den Ordnern ziffern/ und phasen/,
+  die Schrift der Warnmelder in schrift/
   Geeignet für "Vollbild" (784x316) und "Vollbild randlos" (800x480).
 ]]
 
@@ -24,6 +25,11 @@ local HIST_CHUNK  = 12     -- Zeilen pro Durchlauf (Ethos begrenzt die Rechenzei
 local HIST_CHECK  = 2      -- s:    so oft prüft die Historie die Datei
 local BARO_N      = 90     -- Punkte im Barogramm ...
 local BARO_DT     = 2      -- ... alle 2 s = 3 Minuten
+local GYRO_TIME   = 10     -- s:    so lange nach dem Start warnt "Gyro an" noch
+local GREY_TIME   = 10     -- s:    so lange entfärbt eine neue rote Warnung im Flug
+local GREY_SOFT   = 0.6    -- Gelb am Boden entfärbt nur teilweise
+local HOLD_TIME   = 3      -- s:    so lange muss eine Spannung unter dem Grenzwert liegen
+local LOST_SHOW   = 60     -- s:    "Telemetrie weg" bleibt höchstens so lange stehen
 local PAINT_DT    = 0.1    -- s:    höchstens 10 Bilder pro Sekunde
 
 ---------------------------------------------------------------------------
@@ -231,17 +237,32 @@ local PAL = {
 local INK = {7,27,34}      -- Schrift auf farbigen Flächen, in beiden Varianten dunkel
 
 local cache = {}
-local function colors(theme)
+-- Farbe entfärben: t = 0 unverändert ... 1 grau. Kräftige Farben werden dabei dunkler,
+-- damit keine helle graue Fläche mit der Warnung konkurriert.
+local function greyed(v, t)
+  if t == 0 then return v end
+  local hi, lo = math.max(v[1], v[2], v[3]), math.min(v[1], v[2], v[3])
+  local g = (0.299 * v[1] + 0.587 * v[2] + 0.114 * v[3]) * (1 - 0.42 * (hi - lo) / 255)
+  return { v[1] + (g - v[1]) * t, v[2] + (g - v[2]) * t, v[3] + (g - v[3]) * t }
+end
+
+-- grey: 0 = volle Farbe, 1 = teilweise, 2 = ganz entfärbt. c.full ist immer die volle Palette.
+local colors
+function colors(theme, grey)
   local dark = true
   if theme == 2 then dark = false
   elseif theme ~= 1 then
     local ok, d = pcall(lcd.darkMode)
     if ok and d ~= nil then dark = d end
   end
-  local key = dark and "dark" or "light"
-  if cache[key] then return cache[key] end
-  local p, c = PAL[key], {}
-  for k, v in pairs(p) do c[k] = lcd.RGB(v[1], v[2], v[3]) end
+  local name = dark and "dark" or "light"
+  local set = cache[name]
+  if set == nil then set = {}; cache[name] = set end
+  grey = grey or 0
+  if set[grey] then return set[grey] end
+  local p, c = {}, {}
+  for k, v in pairs(PAL[name]) do p[k] = greyed(v, grey == 2 and 1 or grey * GREY_SOFT) end
+  for k, v in pairs(p) do c[k] = lcd.RGB(math.floor(v[1]), math.floor(v[2]), math.floor(v[3])) end
   c.ink = lcd.RGB(INK[1], INK[2], INK[3])
   local function mix(a, b, t)
     return lcd.RGB(math.floor(a[1] + (b[1] - a[1]) * t), math.floor(a[2] + (b[2] - a[2]) * t),
@@ -254,7 +275,17 @@ local function colors(theme)
   end
   c.flat, c.flatFill = c.mute, mix(p.bg, p.mute, 0.24)
   c.neutralBand = mix(p.panel, p.fg, 0.14)
-  cache[key] = c
+  -- Warnmelder: reine Signalfarben, Rot mit weißer, Gelb mit schwarzer Schrift.
+  -- "in Ordnung" bleibt unauffällig grau
+  c.black, c.white = lcd.RGB(0, 0, 0), lcd.RGB(255, 255, 255)
+  c.badSig, c.warnSig = lcd.RGB(225, 0, 20), lcd.RGB(255, 208, 0)
+  c.okSig  = dark and lcd.RGB(26, 29, 32) or lcd.RGB(222, 225, 228)
+  c.okText = dark and lcd.RGB(122, 128, 136) or lcd.RGB(104, 110, 118)
+  -- Werte mit Warnung, lesbar auf dem jeweiligen Hintergrund
+  c.badVal  = dark and lcd.RGB(255, 58, 48) or lcd.RGB(210, 0, 16)
+  c.warnVal = dark and c.warnSig or lcd.RGB(184, 92, 0)
+  c.full = grey == 0 and c or colors(theme, 0)
+  set[grey] = c
   return c
 end
 
@@ -330,6 +361,60 @@ local function number(x, y, s, size, col, right)
     px = px + gl[i].w
   end
   return w
+end
+
+-- Großbuchstaben, Ziffern und Zeichen der Warnmelder (schrift/<Größe>_<Bytes>.png)
+local letters = {}
+local function letter(size, ch)
+  local set = letters[size]
+  if set == nil then set = {}; letters[size] = set end
+  local m = set[ch]
+  if m == nil then
+    local id = ""
+    for i = 1, #ch do id = id .. string.byte(ch, i) end
+    local ok, mk = pcall(lcd.loadMask, DIR .. "schrift/" .. size .. "_" .. id .. ".png")
+    m = false
+    if ok and mk then
+      local okW, w = pcall(function() return mk:width() end)
+      if okW and w and w > 0 then m = { m = mk, w = w } end
+    end
+    set[ch] = m
+  end
+  return m
+end
+
+local UTF8 = "[%z\1-\127\194-\244][\128-\191]*"
+-- Text mittig in der größten Schrift, die in maxW Pixel passt; yMid = Mitte der Großbuchstaben (Pixel)
+local function caps(xMid, yMid, s, sizes, maxW, col)
+  local size, w
+  for i = 1, #sizes do
+    size, w = sizes[i], 0
+    for ch in string.gmatch(s, UTF8) do
+      if ch == " " then w = w + size * 0.22
+      else
+        local g = letter(size, ch)
+        if not g then                   -- Ordner "schrift" fehlt: Systemschrift
+          lcd.font(#sizes > 1 and D.row or D.unit)
+          lcd.color(col)
+          local _, h = lcd.getTextSize(s)
+          lcd.drawText(xMid, math.floor(yMid - h / 2), s, CENTERED)
+          return
+        end
+        w = w + g.w
+      end
+    end
+    if w <= maxW then break end
+  end
+  lcd.color(col)
+  local px, py = xMid - w / 2, math.floor(yMid + size * 0.35 + 0.5) - math.floor(size * 0.92 + 0.5)
+  for ch in string.gmatch(s, UTF8) do
+    if ch == " " then px = px + size * 0.22
+    else
+      local g = letter(size, ch)
+      lcd.drawMask(math.floor(px + 0.5), py, g.m)
+      px = px + g.w
+    end
+  end
 end
 
 local function valueUnit(x, y, val, unit, size, col, c)
@@ -428,14 +513,42 @@ local function propeller(running, col)
   stamp("power_p" .. (running and math.floor(now() * 10) % 4 or 0), 618, 344, col)
 end
 
--- Warnband an der Stelle des Barogramms: am Boden, solange der Motor scharf ist
-local function paintArmedBand(c, y)
-  rect(400, y + 13, 400, 53, c.motor)
-  rect(400, y, 400, 13, c.ink)
-  rect(400, y + 66, 400, 13, c.ink)
-  stamp("band", 400, y, c.motor)
-  stamp("band", 400, y + 66, c.motor)
-  stamp("@i18n(mask.band)@", 400, y + 13, c.ink)
+---------------------------------------------------------------------------
+-- Warnmelder an der Stelle des Barogramms, höchstens drei nebeneinander
+---------------------------------------------------------------------------
+local PLATE_MAX = 3
+local BIG_ONE, BIG_VAL, BIG_LAB = { 56, 38 }, { 38, 30, 24 }, { 22, 18 }
+local SMALL_ONE, SMALL_VAL, SMALL_LAB = { 38, 30 }, { 24 }, { 15 }
+
+local function paintPlate(p, x, y, w, h, single, c)
+  local fill, ink = c.okSig, c.okText
+  if p.lv == 1 then fill, ink = c.warnSig, c.black
+  elseif p.lv == 2 then fill, ink = c.badSig, c.white end
+  lcd.color(fill)
+  lcd.drawFilledRectangle(x, y, w, h)
+  local xm, room = x + w // 2, w - X(16)
+  if single then
+    caps(xm, y + h // 2, p.label .. " " .. p.val, D.compact and SMALL_ONE or BIG_ONE, room, ink)
+  else
+    caps(xm, y + h * 0.28, p.label, D.compact and SMALL_LAB or BIG_LAB, room, ink)
+    caps(xm, y + h * 0.66, p.val, D.compact and SMALL_VAL or BIG_VAL, room, ink)
+  end
+end
+
+local function paintPlates(list, n, y, h, c)
+  local w = (400 - 6 * (n + 1)) / n
+  local y0, y1 = Y(y), Y(y + h)
+  for i = 1, n do
+    local x0 = X(406 + (i - 1) * (w + 6))
+    paintPlate(list[i], x0, y0, X(406 + (i - 1) * (w + 6) + w) - x0, y1 - y0, n == 1, c)
+  end
+end
+
+-- Schleppkupplung: Seil zwischen Segler und Schlepper, offen = getrennt
+local function paintHook(open, c)
+  stamp("seil_segler", 102, 303, c.fg)
+  stamp("seil_schlepp", 102, 303, open and c.mute or c.fg)
+  if open then stamp("seil_auf", 102, 303, c.motor) else stamp("seil_zu", 102, 303, c.up) end
 end
 
 local function phaseTitle(name, col)
@@ -475,13 +588,14 @@ end
 local function paintEngine(name, e, c)
   local kind = phaseKind(name)
   local warn = e.run and e.pos < 0.98
+  if warn then c = c.full end
   -- Nur die Warnung färbt die ganze Kachel; "läuft" zeigen Drehung, Bögen und Farbe
-  local bg   = warn and c.power or c.tile
-  local fg   = warn and c.ink or c.fg
+  local bg   = warn and c.badSig or c.tile
+  local fg   = warn and c.white or c.fg
   rect(604, 340, 196, 140, bg)
   if warn then
-    rect(604, 300, 196, 40, c.ink)
-    phaseTitle(name, c.motor)
+    rect(604, 300, 196, 40, c.black)
+    phaseTitle(name, c.warnSig)
   else
     rect(604, 300, 196, 40, c[PHASE_COLOR[kind]])
     phaseTitle(name, kind == "normal" and c.fg or c.ink)
@@ -507,7 +621,7 @@ local function paintEngine(name, e, c)
   end
   put("haube", 0, 0, bg)
   put("flieger", 0, 0, fg)
-  if warn then put("achtung", 158, 8, c.ink)
+  if warn then put("achtung", 158, 8, c.white)
   elseif e.locked and e.pos == 0 then stamp("lock", 618, D.compact and 336 or 328, fg) end
 end
 
@@ -519,6 +633,7 @@ local SRC_KEYS = { "vario", "alt", "speed", "dist", "akku", "cell", "motor" }
 local DEMO_AUTO, DEMO_MANUAL = 1, 2
 local GREEN_DEF, RED_DEF = 2, -10       -- Zehntel m/s
 local DRIVE_NONE, DRIVE_MOTOR, DRIVE_FOLD = 0, 1, 2
+local DIR_ABOVE, DIR_BELOW, DIR_BOTH = 0, 1, 2   -- Quelle gilt als "an" über / unter dem Wert / in beide Richtungen
 
 local function namedSource(name)
   local ok, src = pcall(system.getSource, name)
@@ -539,6 +654,9 @@ function flight.create()
     demoV = gyroAxis(1), demoS = gyroAxis(0),
     drive = DRIVE_MOTOR, gps = 1, foldTime = 30, foldTimeIn = 30, foldPos = nil, foldMove = 0,
     rxSrc = namedSource("RxBatt"), sigSrc = namedSource("RSSI"),
+    gyroDir = DIR_ABOVE, gyroOn = 0, hookDir = DIR_ABOVE,
+    cellWarn = 0, cellBad = 0, rxWarn = 0, rxBad = 0,
+    plates = {}, plateN = 0, hold = {}, redOn = {}, grey = 0, greyT = -1000, evalT = now(),
   }
 end
 
@@ -600,6 +718,133 @@ local function recordBaro(w, t, alt, run)
   elseif prev and alt < prev.h - 0.1 then kind = "down" end
   b[#b + 1] = { h = alt, k = kind }
   if #b > BARO_N then table.remove(b, 1) end
+end
+
+-- Ist die Quelle "an"? nil, wenn keine gewählt ist
+local function isOn(src, dir, limit)
+  local v = sval(src)
+  if v == nil then return nil end
+  if dir == DIR_BELOW then return v < limit end
+  if dir == DIR_BOTH then return math.abs(v) > limit end
+  return v > limit
+end
+
+-- Was der Bildschirm zeigt: im echten Flug immer die echten Werte
+local function shown(w)
+  if w.demo ~= 0 and w.demoState and w.state ~= "air" then return w.demoState, true end
+  return w, false
+end
+
+-- Bedingung mit Haltezeit, damit ein kurzer Spannungseinbruch nicht blinkt
+local function held(w, id, cond, dt, time)
+  local h = w.hold[id]
+  if h == nil then h = { on = false, t = 0 }; w.hold[id] = h end
+  if cond == h.on then h.t = 0
+  else
+    h.t = h.t + dt
+    if h.t >= time then h.on, h.t = cond, 0 end
+  end
+  return h.on
+end
+
+-- Spannung gegen zwei Grenzwerte: 0 = gut, 1 = gelb, 2 = rot. Grenzwert 0 = aus
+local function voltLevel(w, v, idWarn, idBad, warn, bad, dt)
+  if v == nil then
+    held(w, idWarn, false, dt, 0)
+    held(w, idBad, false, dt, 0)
+    return 0
+  end
+  local isWarn = held(w, idWarn, warn > 0 and v < warn, dt, HOLD_TIME)
+  local isBad  = held(w, idBad, bad > 0 and v < bad, dt, HOLD_TIME)
+  return isBad and 2 or isWarn and 1 or 0
+end
+
+-- Melder in der Reihenfolge ihrer Wichtigkeit; lv 2 = rot, 1 = gelb, 0 = in Ordnung
+local cand, candN = {}, 0
+local function addPlate(id, label, val, lv)
+  candN = candN + 1
+  local p = cand[candN]
+  if p == nil then p = {}; cand[candN] = p end
+  p.id, p.label, p.val, p.lv = id, label, val, lv
+end
+
+local function updatePlates(w, t)
+  local dt = t - w.evalT
+  w.evalT = t
+  if dt < 0 or dt > 2 then dt = 0 end
+  local d, demo = shown(w)
+  local ground = d.ground or (not demo and w.state ~= "air")
+  candN = 0
+
+  if w.drive == DRIVE_FOLD and d.motorRun and (d.foldPos or 0) < 0.98 then
+    addPlate("fold", "@i18n(plate.impeller)@", "@i18n(plate.motor_off)@", 2)
+  end
+  w.gyro = isOn(w.gyroSrc, w.gyroDir, w.gyroOn)
+  w.hookOpen = isOn(w.hookSrc, w.hookDir, 0)
+  local early = ground or (demo and d.flightSec or t - (w.t0 or t)) < GYRO_TIME
+  if w.gyro and early then addPlate("gyro", "@i18n(plate.gyro)@", "@i18n(plate.on)@", 2)
+  elseif w.gyro == false and ground then addPlate("gyro", "@i18n(plate.gyro)@", "@i18n(plate.off)@", 0) end
+
+  -- Telemetrie im Flug weg. Der Flug endet nach 15 s ohne Daten, die Warnung bleibt noch stehen
+  local silent = w.v == nil and w.h == nil and w.spd == nil and w.cellV == nil and w.rx == nil
+  if not silent then w.lostT = nil
+  elseif w.state == "air" and w.lostT == nil then w.lostT = t end
+  if w.lostT and not demo and t - w.lostT >= 1 and t - w.lostT < LOST_SHOW then
+    addPlate("lost", "@i18n(plate.telemetry)@", "@i18n(plate.lost)@", 2)
+  end
+
+  if ground and w.drive ~= DRIVE_NONE then
+    if d.armed then addPlate("armed", "@i18n(plate.motor)@", "@i18n(plate.armed)@", 1)
+    elseif d.armed == false then addPlate("armed", "@i18n(plate.motor)@", "@i18n(plate.locked)@", 0) end
+  end
+
+  w.cellLv = voltLevel(w, d.cellV, "cw", "cb", w.cellWarn / 100, w.cellBad / 100, dt)
+  if w.cellLv > 0 then
+    addPlate("cell", "@i18n(plate.cell)@", comma(string.format("%.2f", d.cellV)) .. " V", w.cellLv)
+  end
+  if w.drive ~= DRIVE_NONE and d.pct then
+    local over = d.pct - (w.reserve or 30)
+    if over <= 10 then addPlate("batt", "@i18n(plate.battery)@", fmtInt(d.pct) .. " %", over <= 0 and 2 or 1) end
+  end
+  w.rxLv = voltLevel(w, d.rx, "rw", "rb", w.rxWarn / 10, w.rxBad / 10, dt)
+  if w.rxLv > 0 then
+    addPlate("rx", "@i18n(plate.receiver)@", comma(string.format("%.1f", d.rx)) .. " V", w.rxLv)
+  end
+  -- Rot vor Gelb vor "in Ordnung"
+  local n, red, yellow = 0, false, false
+  for lv = 2, 0, -1 do
+    for i = 1, candN do
+      local q = cand[i]
+      if q.lv == lv then
+        if lv == 2 then red = true elseif lv == 1 then yellow = true end
+        -- "Motor scharf" bekommt immer einen Platz, auch neben drei roten Meldern
+        local must = n == PLATE_MAX and q.id == "armed" and lv == 1
+        if n < PLATE_MAX or must then
+          if not must then n = n + 1 end
+          local p = w.plates[n]
+          if p == nil then p = {}; w.plates[n] = p end
+          p.label, p.val, p.lv = q.label, q.val, q.lv
+        end
+      end
+    end
+  end
+  w.plateN = n
+
+  -- Entfärben: am Boden solange die Warnung steht, im Flug nur kurz nach einer neuen roten
+  local on = w.redOn
+  for k in pairs(on) do on[k] = false end
+  for i = 1, candN do
+    local q = cand[i]
+    if q.lv == 2 then
+      if not w.redWas or not w.redWas[q.id] then w.greyT = t end
+      on[q.id] = true
+    end
+  end
+  w.redWas, w.redOn = on, w.redWas or {}
+  if red and ground then w.greyT = t end
+  if red and t - w.greyT < GREY_TIME then w.grey = 2
+  elseif yellow and ground and not red then w.grey = 1
+  else w.grey = 0 end
 end
 
 local demoStep
@@ -704,6 +949,7 @@ function flight.wakeup(w)
 
   if t - w.lastPaint >= PAINT_DT or t < w.lastPaint then
     w.lastPaint = t
+    updatePlates(w, t)
     lcd.invalidate()
   end
 end
@@ -863,15 +1109,16 @@ end
 
 function flight.paint(w)
   setup()
-  local c = colors(w.theme)
-  local d, demo = w, false
-  if w.demo ~= 0 and w.demoState and w.state ~= "air" then d, demo = w.demoState, true end
+  local c = colors(w.theme, w.grey)
+  local full = c.full                   -- Werte mit Warnung behalten ihre Farbe
+  local d, demo = shown(w)
   local N = D.n
 
   -- Flächen
   rect(400, 0, 400, 300, c.bg)
   rect(0, 300, 800, 180, c.panel)
   local zone = varioZone(w, d.v)
+  if w.grey == 2 then zone = nil end    -- helle Fläche würde die Warnung übertönen
   local ink = zone and c.ink or c.fg
   rect(0, 0, 400, 300, zone and c[zone] or c.panel)
 
@@ -899,7 +1146,7 @@ function flight.paint(w)
   -- ohne GPS bekommen Höhe und Barogramm den ganzen Platz.
   local gps = w.gps == 1
   local ground = d.ground or (not demo and w.state ~= "air")
-  if d.armed and ground then paintArmedBand(c, gps and 130 or 200)
+  if w.plateN > 0 then paintPlates(w.plates, w.plateN, gps and 128 or 192, gps and 76 or 98, full)
   elseif gps then paintBaro(d.baro, c, 134, 207)
   else paintBaro(d.baro, c, 178, 298) end
   text(424, 34, "@i18n(flight.altitude)@", D.label, c.mute)
@@ -923,7 +1170,7 @@ function flight.paint(w)
   local reserve = w.reserve or 30
   local pc = c.fg
   if d.pct then
-    if d.pct <= reserve then pc = c.bad elseif d.pct <= reserve + 10 then pc = c.warn end
+    if d.pct <= reserve then pc = full.badVal elseif d.pct <= reserve + 10 then pc = full.warnVal end
   end
   local function cell(x, y, label, val, unit, col, lcol)
     text(x, y, label, D.label, lcol or c.mute)
@@ -943,12 +1190,14 @@ function flight.paint(w)
   text(18, 460, "@i18n(flight.clock)@", D.label, c.mute)
   number(96, 460, dateStr("%H:%M"), N.max, c.fg)
 
+  if w.hookOpen ~= nil then paintHook(w.hookOpen, c) end
+
   -- Mitte: Motor und Akku, ohne Motor bleibt der Platz frei
   if w.drive ~= DRIVE_NONE then
-    local mc = d.motorRun and c.warn or nil
+    local mc = d.motorRun and (w.grey == 2 and c.fg or c.warn) or nil
     cell(236, 326, "@i18n(flight.motor)@", fmtMMSS(motorT), "", mc or (motorT < 0 and c.bad) or nil, mc)
     if d.armed ~= nil then              -- Schild: gleiche Form, scharf laut, gesperrt leise
-      stamp("pill", 298, 308, d.armed and c.motor or c.idle)
+      stamp("pill", 298, 308, d.armed and (ground and full.warnSig or c.motor) or c.idle)
       stamp(d.armed and "@i18n(mask.armed)@" or "@i18n(mask.locked)@", 298, 308, d.armed and c.ink or c.fg)
     end
     cell(236, 414, "@i18n(flight.battery)@", fmtInt(d.pct), "%", pc)
@@ -958,8 +1207,10 @@ function flight.paint(w)
   end
 
   -- Daneben, bei jedem Modell gleich: Zelle, Empfänger und Signal
-  cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V")
-  cell(430, 414, "@i18n(flight.receiver)@", rx, "V")
+  cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V",
+    (w.cellLv == 2 and full.badVal) or (w.cellLv == 1 and full.warnVal) or nil)
+  cell(430, 414, "@i18n(flight.receiver)@", rx, "V",
+    (w.rxLv == 2 and full.badVal) or (w.rxLv == 1 and full.warnVal) or nil)
   if d.sig then text(590, 460, fmtInt(d.sig) .. " " .. (w.sigUnit or "%"), D.label, c.mute, RIGHT) end
 
   -- Rechts: Flugphase, beim Klapptriebwerk auch der Impeller
@@ -972,8 +1223,8 @@ function flight.paint(w)
   end
   if demo then
     rect(112, 14, 152, 58, c.ink)
-    text(188, 39, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, c.motor, CENTERED)
-    text(188, 64, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, c.motor, CENTERED)
+    text(188, 39, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, full.motor, CENTERED)
+    text(188, 64, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, full.motor, CENTERED)
   end
 end
 
@@ -1000,6 +1251,17 @@ function flight.configure(w)
   addSource(w, "@i18n(config.cell)@", "cell")
   addSource(w, "@i18n(config.receiver)@", "rxSrc")
   addSource(w, "@i18n(config.signal)@", "sigSrc")
+  addNumber(w, "@i18n(config.cell_warn)@", "cellWarn", 0, 450, " V", 0, 2)
+  addNumber(w, "@i18n(config.cell_bad)@", "cellBad", 0, 450, " V", 0, 2)
+  addNumber(w, "@i18n(config.rx_warn)@", "rxWarn", 0, 130, " V", 0, 1)
+  addNumber(w, "@i18n(config.rx_bad)@", "rxBad", 0, 130, " V", 0, 1)
+  addSource(w, "@i18n(config.gyro)@", "gyroSrc")
+  addChoice("@i18n(config.gyro_dir)@", { { "@i18n(config.above)@", DIR_ABOVE }, { "@i18n(config.below)@", DIR_BELOW }, { "@i18n(config.both)@", DIR_BOTH } },
+    function() return w.gyroDir end, function(v) w.gyroDir = v end)
+  addNumber(w, "@i18n(config.gyro_on)@", "gyroOn", -1024, 1024)
+  addSource(w, "@i18n(config.hook)@", "hookSrc")
+  addChoice("@i18n(config.hook_dir)@", { { "@i18n(config.above0)@", DIR_ABOVE }, { "@i18n(config.below0)@", DIR_BELOW } },
+    function() return w.hookDir end, function(v) w.hookDir = v end)
   add(motorF, addSource(w, "@i18n(config.battery)@", "akku"))
   add(motorF, addNumber(w, "@i18n(config.reserve)@", "reserve", 0, 100, "%", 30))
   add(motorF, addSource(w, "@i18n(config.motor_source)@", "motor"))
@@ -1041,6 +1303,15 @@ function flight.read(w)
   w.rxSrc    = storage.read("rxSrc") or namedSource("RxBatt")
   w.sigSrc   = storage.read("sigSrc") or namedSource("RSSI")
   w.foldTimeIn = storage.read("foldTimeIn") or w.foldTime   -- ältere Versionen: eine Zeit für beides
+  w.gyroSrc  = storage.read("gyroSrc")
+  w.gyroDir  = storage.read("gyroDir") or DIR_ABOVE
+  w.gyroOn   = storage.read("gyroOn") or 0
+  w.hookSrc  = storage.read("hookSrc")
+  w.hookDir  = storage.read("hookDir") or DIR_ABOVE
+  w.cellWarn = storage.read("cellWarn") or 0
+  w.cellBad  = storage.read("cellBad") or 0
+  w.rxWarn   = storage.read("rxWarn") or 0
+  w.rxBad    = storage.read("rxBad") or 0
 end
 
 function flight.write(w)
@@ -1063,6 +1334,15 @@ function flight.write(w)
   storage.write("rxSrc", w.rxSrc)
   storage.write("sigSrc", w.sigSrc)
   storage.write("foldTimeIn", w.foldTimeIn)
+  storage.write("gyroSrc", w.gyroSrc)
+  storage.write("gyroDir", w.gyroDir)
+  storage.write("gyroOn", w.gyroOn)
+  storage.write("hookSrc", w.hookSrc)
+  storage.write("hookDir", w.hookDir)
+  storage.write("cellWarn", w.cellWarn)
+  storage.write("cellBad", w.cellBad)
+  storage.write("rxWarn", w.rxWarn)
+  storage.write("rxBad", w.rxBad)
 end
 
 ---------------------------------------------------------------------------

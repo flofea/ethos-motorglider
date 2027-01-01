@@ -8,7 +8,6 @@
     "date_year": "%s/%s/%s"
   },
   "mask": {
-    "band": "bandtext_en",
     "armed": "scharf_en",
     "locked": "gesperrt_en"
   },
@@ -34,6 +33,21 @@
     "not_real": "not real values",
     "clock": "CLOCK",
     "best_climb": "BEST CLIMB"
+  },
+  "plate": {
+    "gyro": "GYRO",
+    "on": "ON",
+    "off": "OFF",
+    "motor": "MOTOR",
+    "armed": "ARMED",
+    "locked": "LOCKED",
+    "impeller": "IMPELLER",
+    "motor_off": "MOTOR OFF!",
+    "battery": "BATTERY",
+    "cell": "CELL",
+    "receiver": "RECEIVER",
+    "telemetry": "TELEMETRY",
+    "lost": "LOST"
   },
   "phase": {
     "thermal": "Thermal",
@@ -77,7 +91,21 @@
     "off": "Off",
     "manual": "Manual",
     "demo_vario": "Manual demo: vario",
-    "demo_speed": "Manual demo: speed"
+    "demo_speed": "Manual demo: speed",
+    "cell_warn": "Cell yellow below (0 = off)",
+    "cell_bad": "Cell red below (0 = off)",
+    "rx_warn": "Receiver yellow below (0 = off)",
+    "rx_bad": "Receiver red below (0 = off)",
+    "gyro": "Gyro (channel/switch)",
+    "gyro_dir": "Gyro is on when source is",
+    "gyro_on": "Gyro threshold",
+    "above": "above threshold",
+    "below": "below threshold",
+    "both": "in both directions",
+    "hook": "Tow release",
+    "hook_dir": "Release is open",
+    "above0": "above 0",
+    "below0": "below 0"
   },
   "history": {
     "flights": "FLIGHTS",

@@ -10,6 +10,7 @@ This is an **FrSky Ethos Lua** project built from the Ethos Lua VS Code template
 - `wakeup` and `paint` must **not return anything, not even `nil`**: Ethos 26.2.1 never releases the value, and the Lua memory (about 2 MB for all scripts) is full after a few minutes.
 - `storage.read`/`storage.write` are positional: only append new settings at the end.
 - `ziffern/` (digits) and `phasen/` (symbols) are masks. Masks containing words exist per language and are chosen through the `mask.*` i18n keys.
+- `schrift/` holds the letters of the warning lights as masks (`<size>_<UTF-8 bytes>.png`, Saira Condensed SemiBold). Only characters used by the `plate.*` i18n keys exist: a new text or language may need new files, otherwise that light falls back to the system font.
 
 ## Where things are, and what may be edited
 

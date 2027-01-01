@@ -1,3 +1,16 @@
+# 27.1.0-dev4
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- New warning lights in the altitude field: gyro on, motor armed, impeller, battery, cell, receiver and telemetry lost. They replace the "motor armed" band.
+- The rest of the screen loses its color while a warning is new, so that the warning stands out.
+- Tow release: shows whether it is open or closed.
+- New settings: gyro source, tow release source, limits for cell and receiver voltage (0 = off).
+
+Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
+
+***
+
 # 27.1.0-dev3
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.

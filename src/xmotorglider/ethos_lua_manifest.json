@@ -6,12 +6,13 @@
   "introduction": "Your Motor Glider Flight Assistant. Dein Flugassistent für Motorsegler.",
   "releaseNotes": {
     "format": "markdown",
-    "content": "## 27.1.0-dev1\n- Development snapshot of XMotorGlider.\n- Renamed project, widgets and storage paths."
+    "content": "## 27.1.0-dev4\n- Warning lights for gyro, motor, impeller, battery, cell, receiver and telemetry.\n- Tow release display.\n\n## 27.1.0-dev1\n- Development snapshot of XMotorGlider.\n- Renamed project, widgets and storage paths."
   },
   "folder": "xmotorglider",
   "files": [
     "main.lua",
     "ziffern/*",
-    "phasen/*"
+    "phasen/*",
+    "schrift/*"
   ]
 }
