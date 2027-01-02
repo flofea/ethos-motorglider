@@ -10,24 +10,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: bash build.sh
       - env:
           XW_TOKEN: ${{ github.token }}
         run: |
           set +e
-          B="build/X-Widgets Updater.app/Contents/MacOS/XWidgetsUpdater"
-          strings -a "$B" | grep -n -i retired
+          git clone -q https://github.com/flofea/ethos-xwidgets-updater neu || true
+          S="-swift-version 5 -parse-as-library -target arm64-apple-macos13.0"
+          xcrun swiftc -O $S Sources/*.swift -o alt-O & xcrun swiftc -Onone $S Sources/*.swift -o alt-Onone &
+          xcrun swiftc -O $S neu/Sources/*.swift -o neu-O & xcrun swiftc -Onone $S neu/Sources/*.swift -o neu-Onone & wait
           hdiutil create -quiet -size 40m -fs "MS-DOS FAT32" -volname TESTSD /tmp/a.dmg; hdiutil attach -quiet /tmp/a.dmg
           touch /Volumes/TESTSD/sdcard.cpuid; mkdir /Volumes/TESTSD/scripts
-          for a in "de flofea/ethos-xcolorvalue" "de flyingeek/ethos-color-value" "de bliatun-code/SoarDeck" "de bliatun-code/SoarDeck" "de rotorflight/rotorflight-lua-ethos-suite" "de x" "de"; do
-            echo "DIAG --install $a"; "$B" --install $a; echo "DIAG rc=$?"
-          done
-          cat > /tmp/l <<'L'
-          breakpoint set -n exit
-          breakpoint set -n _exit
-          run
-          thread backtrace all
-          L
-          sed -i '' 's/^ *//' /tmp/l
-          echo "DIAG lldb"; codesign -f -s - --entitlements <(echo '<?xml version="1.0"?><plist version="1.0"><dict><key>com.apple.security.get-task-allow</key><true/></dict></plist>') "$B"
-          lldb -b -s /tmp/l -- "$B" --install de flyingeek/ethos-color-value 2>&1 | head -80
+          xcrun swiftc --version 2>&1 | sed 's/^/DIAG /'
+          for b in alt-O alt-Onone neu-O neu-Onone; do for r in flyingeek/ethos-color-value bliatun-code/SoarDeck bliatun-code/SoarDeck; do
+            echo "DIAG $b $r"; ./$b --install de $r; echo "DIAG rc=$?"
+          done; done
