@@ -1,4 +1,4 @@
-# XMotorGlider
+# XMotorGlider: FrSky Ethos widget for sail planes [[get it]](https://github.com/flofea/ethos-xmotorglider/releases)
 
 **English** | [Deutsch](README.de.md)
 
