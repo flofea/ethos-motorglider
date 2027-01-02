@@ -457,12 +457,31 @@ end
 ---------------------------------------------------------------------------
 local THEMES = { { "@i18n(config.auto)@", 0 }, { "@i18n(config.dark)@", 1 }, { "@i18n(config.light)@", 2 } }
 
-local function addSource(w, label, key)
-  return form.addSourceField(form.addLine(label), nil, function() return w[key] end, function(v) w[key] = v end)
+-- Versionsnummer: build_info.lua legt das Paket-Skript beim Bauen an, die Nummer kommt aus dem Tag
+local VERSION = "@i18n(config.no_build)@"
+do
+  local ok, info = pcall(function() return loadfile("build_info.lua")() end)
+  if ok and type(info) == "table" and info.version then VERSION = info.version end
 end
 
-local function addNumber(w, label, key, min, max, suffix, default, decimals)
-  local f = form.addNumberField(form.addLine(label), nil, min, max,
+-- Gruppe, in die die nächsten Felder kommen; nil = direkt auf die Seite
+local panel
+local function group(label)
+  panel = form.addExpansionPanel(label)
+  panel:open(false)
+end
+
+local function addLine(label)
+  if panel then return panel:addLine(label) end
+  return form.addLine(label)
+end
+
+local function addSource(w, label, key)
+  return form.addSourceField(addLine(label), nil, function() return w[key] end, function(v) w[key] = v end)
+end
+
+local function numberField(w, line, rect, key, min, max, suffix, default, decimals)
+  local f = form.addNumberField(line, rect, min, max,
     function() return w[key] end, function(v) w[key] = v; lcd.invalidate() end)
   if f then
     if decimals then pcall(function() f:decimals(decimals) end) end
@@ -472,8 +491,19 @@ local function addNumber(w, label, key, min, max, suffix, default, decimals)
   return f
 end
 
+local function addNumber(w, label, key, ...)
+  return numberField(w, addLine(label), nil, key, ...)
+end
+
+-- Zwei Zahlen in einer Zeile
+local function addPair(w, label, key1, key2, ...)
+  local line = addLine(label)
+  local slots = form.getFieldSlots(line, { 0, 0 })
+  return numberField(w, line, slots[1], key1, ...), numberField(w, line, slots[2], key2, ...)
+end
+
 local function addChoice(label, list, get, set)
-  form.addChoiceField(form.addLine(label), nil, list, get, function(v) set(v); lcd.invalidate() end)
+  form.addChoiceField(addLine(label), nil, list, get, function(v) set(v); lcd.invalidate() end)
 end
 
 ---------------------------------------------------------------------------
@@ -1509,11 +1539,14 @@ function flight.configure(w)
     set(foldF, w.drive == DRIVE_FOLD)
   end
   local function add(list, f) if f then list[#list + 1] = f end end
+  panel = nil                           -- kann nach einem Abbruch noch gesetzt sein
 
   addChoice("@i18n(config.drive)@", { { "@i18n(config.none)@", DRIVE_NONE }, { "@i18n(config.motor)@", DRIVE_MOTOR }, { "@i18n(config.retract)@", DRIVE_FOLD } },
     function() return w.drive end, function(v) w.drive = v; w.demoState = nil; update() end)
   addChoice("@i18n(config.gps)@", { { "@i18n(config.yes)@", 1 }, { "@i18n(config.no)@", 0 } },
     function() return w.gps end, function(v) w.gps = v; update() end)
+
+  group("@i18n(config.g_values)@")
   addSource(w, "@i18n(config.vario)@", "vario")
   addSource(w, "@i18n(config.altitude)@", "alt")
   add(gpsF, addSource(w, "@i18n(config.speed)@", "speed"))
@@ -1523,17 +1556,12 @@ function flight.configure(w)
   addSource(w, "@i18n(config.cell)@", "cell")
   addSource(w, "@i18n(config.receiver)@", "rxSrc")
   addSource(w, "@i18n(config.signal)@", "sigSrc")
-  addNumber(w, "@i18n(config.cell_warn)@", "cellWarn", 0, 450, " V", 0, 2)
-  addNumber(w, "@i18n(config.cell_bad)@", "cellBad", 0, 450, " V", 0, 2)
-  addNumber(w, "@i18n(config.rx_warn)@", "rxWarn", 0, 130, " V", 0, 1)
-  addNumber(w, "@i18n(config.rx_bad)@", "rxBad", 0, 130, " V", 0, 1)
-  addSource(w, "@i18n(config.gyro)@", "gyroSrc")
-  addChoice("@i18n(config.gyro_dir)@", { { "@i18n(config.above)@", DIR_ABOVE }, { "@i18n(config.below)@", DIR_BELOW }, { "@i18n(config.both)@", DIR_BOTH } },
-    function() return w.gyroDir end, function(v) w.gyroDir = v end)
-  addNumber(w, "@i18n(config.gyro_on)@", "gyroOn", -1024, 1024)
-  addSource(w, "@i18n(config.hook)@", "hookSrc")
-  addChoice("@i18n(config.hook_dir)@", { { "@i18n(config.above0)@", DIR_ABOVE }, { "@i18n(config.below0)@", DIR_BELOW } },
-    function() return w.hookDir end, function(v) w.hookDir = v end)
+
+  group("@i18n(config.g_warnings)@")
+  addPair(w, "@i18n(config.cell_limits)@", "cellWarn", "cellBad", 0, 450, " V", 0, 2)
+  addPair(w, "@i18n(config.rx_limits)@", "rxWarn", "rxBad", 0, 130, " V", 0, 1)
+
+  group("@i18n(config.g_drive)@")
   add(motorF, addSource(w, "@i18n(config.battery)@", "akku"))
   add(motorF, addNumber(w, "@i18n(config.reserve)@", "reserve", 0, 100, "%", 30))
   add(motorF, addSource(w, "@i18n(config.motor_source)@", "motor"))
@@ -1543,13 +1571,29 @@ function flight.configure(w)
   add(foldF, addSource(w, "@i18n(config.extend)@", "foldSrc"))
   add(foldF, addNumber(w, "@i18n(config.time_out)@", "foldTime", 5, 300, " s", 30, 1))
   add(foldF, addNumber(w, "@i18n(config.time_in)@", "foldTimeIn", 5, 300, " s", 30, 1))
+
+  group("@i18n(config.g_gyro)@")
+  addSource(w, "@i18n(config.gyro)@", "gyroSrc")
+  addChoice("@i18n(config.gyro_dir)@", { { "@i18n(config.above)@", DIR_ABOVE }, { "@i18n(config.below)@", DIR_BELOW }, { "@i18n(config.both)@", DIR_BOTH } },
+    function() return w.gyroDir end, function(v) w.gyroDir = v end)
+  addNumber(w, "@i18n(config.gyro_on)@", "gyroOn", -1024, 1024)
+  addSource(w, "@i18n(config.hook)@", "hookSrc")
+  addChoice("@i18n(config.hook_dir)@", { { "@i18n(config.above0)@", DIR_ABOVE }, { "@i18n(config.below0)@", DIR_BELOW } },
+    function() return w.hookDir end, function(v) w.hookDir = v end)
+
+  group("@i18n(config.g_display)@")
   addNumber(w, "@i18n(config.green)@", "green", 0, 50, " m/s", GREEN_DEF, 1)
   addNumber(w, "@i18n(config.red)@", "red", -50, 0, " m/s", RED_DEF, 1)
   addChoice("@i18n(config.colors)@", THEMES, function() return w.theme end, function(v) w.theme = v end)
+
+  group("@i18n(config.g_demo)@")
   addChoice("@i18n(config.demo)@", { { "@i18n(config.off)@", 0 }, { "@i18n(config.auto)@", DEMO_AUTO }, { "@i18n(config.manual)@", DEMO_MANUAL } },
     function() return w.demo end, function(v) w.demo = v; w.demoState = nil end)
   addSource(w, "@i18n(config.demo_vario)@", "demoV")
   addSource(w, "@i18n(config.demo_speed)@", "demoS")
+
+  panel = nil
+  form.addStaticText(addLine("@i18n(config.version)@"), nil, VERSION)
   update()
 end
 
@@ -1745,6 +1789,7 @@ function hist.paint(w)
 end
 
 function hist.configure(w)
+  panel = nil
   addChoice("@i18n(config.colors)@", THEMES, function() return w.theme end, function(v) w.theme = v end)
 end
 function hist.read(w)  w.theme = storage.read("theme") or 0 end

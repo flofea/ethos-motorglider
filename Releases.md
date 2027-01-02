@@ -1,3 +1,15 @@
+# 27.1.0-dev8
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- Settings sorted into groups that open and close: readings, warnings, motor & battery, gyro & tow release, display, demo. Propulsion and GPS always stay visible.
+- Yellow and red limits now share one line.
+- The version number is shown at the bottom of the settings page.
+
+Your settings are kept. Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
+
+***
+
 # 27.1.0-dev7
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.

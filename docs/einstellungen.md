@@ -6,27 +6,29 @@
 
 ![Einstellungsmenü](einstellungen.png)
 
+**Antrieb** und **GPS** stehen immer offen, alles andere liegt in Gruppen. Eine Gruppe klappt beim Antippen auf. Ganz unten steht die **Version** des Widgets. „Entwicklungsstand“ steht dort, wenn die Dateien nicht aus einem fertigen ZIP stammen.
+
 ## Schnellstart
 
 1. **Antrieb** und **GPS** passend zum Modell wählen. Felder, die nicht dazu passen, sind danach gesperrt.
-2. **Vario**, **Höhe** und **Zellspannung** zuweisen, mit GPS auch **Speed** und **Distanz**.
-3. Mit Motor: **Akku %** und **Motor** zuweisen.
-4. **Gyro** und **Schleppkupplung** zuweisen, falls vorhanden. Beide Stellungen am Boden durchschalten und mit der Anzeige vergleichen.
-5. **Grenzwerte** für Zelle und Empfänger eintragen. Ohne Werte gibt es dafür keine Warnung.
-6. Mit Klapptriebwerk: **Triebwerk ausfahren** zuweisen und beide **Fahrzeiten** stoppen und eintragen.
+2. Unter **Messwerte**: **Vario**, **Höhe** und **Zellspannung** zuweisen, mit GPS auch **Speed** und **Distanz**.
+3. Mit Motor, unter **Motor & Akku**: **Akku %** und **Motor** zuweisen.
+4. Unter **Gyro & Kupplung**: **Gyro** und **Schleppkupplung** zuweisen, falls vorhanden. Beide Stellungen am Boden durchschalten und mit der Anzeige vergleichen.
+5. Unter **Warnungen**: Grenzwerte für Zelle und Empfänger eintragen. Ohne Werte gibt es dafür keine Warnung.
+6. Mit Klapptriebwerk, auch unter **Motor & Akku**: **Triebwerk ausfahren** zuweisen und beide **Fahrzeiten** stoppen und eintragen.
 
 Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 
 ## Alle Einstellungen
 
-### Modell
+### Immer offen
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | Antrieb | Motor | Ohne, Motor oder Klapptriebwerk |
 | GPS | Ja | Bei „Nein“ entfallen Speed und Distanz, Höhe und Verlauf werden größer |
 
-### Sensoren für alle Modelle
+### Messwerte
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -39,19 +41,19 @@ Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 | Zellspannung | – | Spannung in V, wenn kein Lipo-Sensor gewählt ist |
 | Empfängerspannung | `RxBatt`, falls vorhanden | Spannung in V |
 | Signal | `RSSI`, falls vorhanden | Empfangsqualität, mit der Einheit des Sensors |
-| Zelle gelb unter / rot unter | 0 (aus) | Grenzwerte für die Warnung, in V |
-| Empfänger gelb unter / rot unter | 0 (aus) | Grenzwerte für die Warnung, in V |
-| Gyro (Kanal/Schalter) | – | Optional: woran das Widget erkennt, dass der Gyro an ist |
-| Gyro an, wenn Quelle | über Schwelle | Über oder unter der Schwelle, oder in beide Richtungen davon entfernt (für Gain-Kanäle, bei denen die Mitte „aus“ ist) |
-| Gyro-Schwelle | 0 | Bei „in beide Richtungen“ einen kleinen Abstand zur Mitte eintragen |
-| Schleppkupplung | – | Optional: Kanal oder Schalter der Kupplung |
-| Kupplung offen | über 0 | Über 0 oder unter 0, je nach Laufrichtung |
 
 > Das Widget rechnet keine Einheiten um. Liefert der Speed-Sensor zum Beispiel Knoten, stimmen Anzeige und Flugerkennung nicht.
 
-### Motor
+### Warnungen
 
-Gesperrt bei Antrieb „Ohne“.
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Zelle gelb / rot unter | 0 (aus) | Zwei Grenzwerte in V: links gelb, rechts rot |
+| Empfänger gelb / rot unter | 0 (aus) | Zwei Grenzwerte in V: links gelb, rechts rot |
+
+### Motor & Akku
+
+Gesperrt bei Antrieb „Ohne“. Die letzten drei Felder gehören zum Klapptriebwerk und sind nur damit offen.
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -64,7 +66,7 @@ Gesperrt bei Antrieb „Ohne“.
 
 **Motor an über:** Für Schalter und Kanäle passt meist 0. Ein Stromsensor zeigt oft auch im Leerlauf etwas an, dort ist ein Wert wie 2 (Ampere) sinnvoller.
 
-### Klapptriebwerk
+**Klapptriebwerk**, in derselben Gruppe:
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -74,20 +76,35 @@ Gesperrt bei Antrieb „Ohne“.
 
 > **Achtung:** Das Widget misst die Stellung nicht, es schätzt sie aus Signal und Fahrzeit. Stell die Zeiten eher etwas länger ein. Eine klemmende Mechanik erkennt es nicht, und es sperrt den Motor nicht. Probier alles zuerst ohne Antriebsakku aus.
 
-### Darstellung und Demo
+### Gyro & Kupplung
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Gyro (Kanal/Schalter) | – | Optional: woran das Widget erkennt, dass der Gyro an ist |
+| Gyro an, wenn Quelle | über Schwelle | Über oder unter der Schwelle, oder in beide Richtungen davon entfernt (für Gain-Kanäle, bei denen die Mitte „aus“ ist) |
+| Gyro-Schwelle | 0 | Bei „in beide Richtungen“ einen kleinen Abstand zur Mitte eintragen |
+| Schleppkupplung | – | Optional: Kanal oder Schalter der Kupplung |
+| Kupplung offen | über 0 | Über 0 oder unter 0, je nach Laufrichtung |
+
+### Anzeige
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | Vario grün ab | 0,2 m/s | Ab diesem Steigen wird das Variofeld grün |
 | Vario rot ab | -1,0 m/s | Ab diesem Sinken wird es rot |
 | Farben | Auto | Auto folgt dem Ethos-Design, sonst fest Dunkel oder Hell |
-| Demo | Aus | Auto oder Manuell, siehe unten |
+
+### Demo
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Demo | Aus | Auto oder Manuell, siehe [unten](#demo-benutzen) |
 | Demo manuell: Vario | Gyro Y | Quelle für Steigen und Sinken in der manuellen Demo |
 | Demo manuell: Speed | Gyro X | Quelle für den Speed in der manuellen Demo |
 
 Das Widget **Motorsegler Historie** hat nur die Einstellung „Farben“.
 
-## Demo
+## Demo benutzen
 
 - **Auto:** Ein Rundflug von etwa 95 Sekunden läuft in Schleife. Auch Flugphase und Motor sind simuliert. Ist unter „Motor scharf“ eine Quelle gewählt, zeigt das Schild den **echten** Zustand. Ohne Quelle zeigt die Demo nur „scharf“, nie „gesperrt“.
 - **Manuell:** Du fliegst durch Kippen des Senders oder mit einer eigenen Quelle. Flugphase, Motor und Motorfreigabe sind echt.
