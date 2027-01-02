@@ -65,6 +65,14 @@ final class Model: ObservableObject {
         await scan()
     }
 
+    /// Nur für den automatischen Test: aktualisiert aus dem echten Fenster heraus und schreibt das Ergebnis in eine Datei.
+    func selfTest() async {
+        guard let path = Core.env["XW_SELFTEST"] else { return }
+        while found == nil || newest.isEmpty || pending == 0 { try? await Task.sleep(nanoseconds: 200_000_000) }
+        await update()
+        try? "\(failed ? "FEHLER" : "OK") offen=\(pending) \(message)".write(toFile: path, atomically: true, encoding: .utf8)
+    }
+
     func eject() {
         guard let radio = found else { return }
         do {
@@ -178,6 +186,7 @@ struct UpdaterApp: App {
             ContentView(model: model)
                 .task { await model.loadNewest() }
                 .task { while !Task.isCancelled { await model.scan(); try? await Task.sleep(nanoseconds: 2_000_000_000) } }
+                .task { await model.selfTest() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     if model.failed || model.newest.isEmpty { Task { await model.loadNewest() } }
                 }
@@ -195,21 +204,29 @@ struct UpdaterApp: App {
 /// Ohne Fenster, für den automatischen Test: --install de | --snapshot bild.png
 @main
 enum Main {
-    static func main() async {
+    // Nicht async: Liefe das Fenster innerhalb eines async-Aufrufs, kämen Tasks auf dem MainActor nie dran.
+    @MainActor static func main() {
         let args = CommandLine.arguments
         if args.count == 3, args[1] == "--install" {
-            guard case .found(let radio) = Core.findRadio() else { print("KEIN EINZELNER SENDER: \(Core.findRadio())"); exit(2) }
-            do {
-                for (w, v, o) in try await Core.updateAll(lang: args[2], radio: radio, progress: { _ in }) { print("\(w.folder) \(v.text) \(o)") }
-                exit(0)
-            } catch { print("FEHLER: \(error.localizedDescription)"); exit(1) }
+            Task.detached { await install(args[2]) }
+            dispatchMain()
         }
-        if args.count == 3, args[1] == "--snapshot" { await snapshot(args[2]); exit(0) }
-        await MainActor.run { UpdaterApp.main() }
+        if args.count == 3, args[1] == "--snapshot" {
+            Task { await snapshot(args[2]); exit(0) }
+            NSApplication.shared.run()
+        }
+        UpdaterApp.main()
+    }
+
+    static func install(_ lang: String) async {
+        guard case .found(let radio) = Core.findRadio() else { print("KEIN EINZELNER SENDER: \(Core.findRadio())"); exit(2) }
+        do {
+            for (w, v, o) in try await Core.updateAll(lang: lang, radio: radio, progress: { _ in }) { print("\(w.folder) \(v.text) \(o)") }
+            exit(0)
+        } catch { print("FEHLER: \(error.localizedDescription)"); exit(1) }
     }
 
     @MainActor static func snapshot(_ path: String) async {
-        _ = NSApplication.shared
         let model = Model()
         await model.loadNewest()
         await model.scan()

@@ -7,26 +7,23 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [kopieren, grenzen, fenster]
     steps:
       - uses: actions/checkout@v4
       - run: bash build.sh
-      - run: bash test.sh
+      - run: bash test.sh ${{ matrix.part }}
         env:
           XW_TOKEN: ${{ github.token }}
-      - name: Ergebnis in den Branch mac-updater-build legen
+      - name: App und Bilder in den Branch mac-updater-build-${{ matrix.part }} legen
         if: always()
         run: |
           mkdir out; cp -R build/X-Widgets-Updater.zip shots out/ || true
-          cd out; git init -q -b mac-updater-build
+          cd out; git init -q -b b
           git config user.name flofea
           git config user.email 4224406+flofea@users.noreply.github.com
           git add -A; git commit -qm "Build ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mac-updater-build
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: updater
-          path: |
-            build/X-Widgets-Updater.zip
-            shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" b:mac-updater-build-${{ matrix.part }}
