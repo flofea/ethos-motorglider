@@ -11,19 +11,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [kopieren, grenzen, fenster]
+        part: [kopieren, grenzen, fenster, fremd]
     steps:
       - uses: actions/checkout@v4
       - run: bash build.sh
       - run: bash test.sh ${{ matrix.part }}
         env:
           XW_TOKEN: ${{ github.token }}
-      - name: App und Bilder in den Branch mac-updater-build-${{ matrix.part }} legen
+      - run: mkdir -p out/${{ matrix.part }} && cp -R build/X-Widgets-Updater.zip shots out/${{ matrix.part }}/
         if: always()
-        run: |
-          mkdir out; cp -R build/X-Widgets-Updater.zip shots out/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part }}
+          path: out
+  sammeln:
+    # App und Bilder aller Teile in den einen Branch mac-updater-build
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: |
           cd out; git init -q -b b
           git config user.name flofea
           git config user.email 4224406+flofea@users.noreply.github.com
           git add -A; git commit -qm "Build ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" b:mac-updater-build-${{ matrix.part }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" b:mac-updater-build
