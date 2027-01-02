@@ -5,8 +5,10 @@ cd "$(dirname "$0")"
 APP="build/X-Widgets Updater.app"
 rm -rf build; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/AppIcon.iconset
 for arch in arm64 x86_64; do
-  xcrun swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos13.0 Sources/*.swift -o build/$arch
+  xcrun swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos13.0 Sources/*.swift -o build/$arch &
+  pids="${pids:-} $!"
 done
+for p in $pids; do wait "$p"; done
 lipo -create build/arm64 build/x86_64 -output "$APP/Contents/MacOS/XWidgetsUpdater"
 for s in 16 32 128 256 512; do
   sips -z $s $s icon.png --out build/AppIcon.iconset/icon_${s}x$s.png >/dev/null

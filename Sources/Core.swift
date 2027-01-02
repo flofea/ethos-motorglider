@@ -118,7 +118,9 @@ enum Core {
 
     static func newest(_ widget: Widget, lang: String) async throws -> Package {
         guard let url = URL(string: "\(api)/\(widget.repo)/releases?per_page=100") else { throw Failure("Ungültige Adresse.") }
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        // nur für den Test bei GitHub Actions, dort teilen sich viele Rechner das Abfragelimit
+        if let token = env["XW_TOKEN"] { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let (data, response) = try await URLSession.shared.data(for: request)
         try check(response, widget.title)
         let suffix = widget.suffix(lang)

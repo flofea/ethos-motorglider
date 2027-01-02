@@ -28,7 +28,8 @@ touch $S/scripts/xcolorvalue/lib/init.luac
 # Karte zu voll: alter Stand muss zurückkommen
 echo kaputt >> $S/scripts/xmotorglider/main.lua; rm -rf $S/scripts/xmotorglider/phasen; a=$(state)
 dd if=/dev/zero of=$S/voll bs=64k 2>/dev/null || true
-"$BIN" --install en && fail "volle Karte nicht gemeldet" || true
+"$BIN" --install en | tee $T/4 && fail "volle Karte nicht gemeldet" || true
+grep -q "Der alte Stand ist wieder drauf" $T/4 || fail "volle Karte: falsche Meldung"
 [ "$a" = "$(state)" ] || fail "alter Stand nicht zurück"
 rm $S/voll
 hdiutil create -quiet -size 64m -fs "MS-DOS FAT32" -volname TESTSD2 $T/b.dmg; hdiutil attach -quiet $T/b.dmg
