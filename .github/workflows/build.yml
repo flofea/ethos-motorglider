@@ -1,0 +1,21 @@
+name: Updater
+on:
+  push:
+    branches: [mac-updater]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build.sh
+      - run: bash test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: updater
+          path: |
+            build/X-Widgets-Updater.zip
+            shots
