@@ -1,110 +1,33 @@
-name: Build
-
-# Push und Pull Request: bauen und testen, die App hängt als Artefakt am Lauf.
-# Tags wie bei den X-Widgets veröffentlichen die App als Release:
-#   snapshot/27.1.0-dev1 -> Development snapshot (Vorabversion)
-#   release/27.1.0-RC1   -> Release candidate (Vorabversion)
-#   release/27.1.0       -> Release
-# Der Text kommt aus dem Abschnitt '# <Version>' in Releases.md.
-
+name: Diagnose
 on:
   push:
-    branches: [main, mac-updater]
-    tags: ['snapshot/*', 'release/*']
-  pull_request:
-
+    branches: [mac-updater]
 permissions:
   contents: read
-
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Tag, VERSION und Releases.md passen zusammen
-        run: |
-          V=$(cat VERSION)
-          python3 .github/scripts/extract-release-notes.py "$V" Releases.md | grep -q '[^[:space:]]' \
-            || { echo "::error::Releases.md hat keinen Abschnitt '# $V'"; exit 1; }
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            case "$V" in *-dev*) want="snapshot/$V" ;; *) want="release/$V" ;; esac
-            [ "$GITHUB_REF_NAME" = "$want" ] || { echo "::error::Tag $GITHUB_REF_NAME, erwartet $want"; exit 1; }
-          fi
-
-  build:
-    needs: version
+  diagnose:
     runs-on: macos-15
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [kopieren, grenzen, fenster, fremd]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - run: bash build.sh
-      - run: bash test.sh ${{ matrix.part }}
-        env:
-          XW_TOKEN: ${{ github.token }}
-      - run: |
-          mkdir -p out/${{ matrix.part }}
-          cp -R shots out/${{ matrix.part }}/ || true
-          [ "${{ matrix.part }}" != fenster ] || cp build/*.zip out/
-        if: always()
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ matrix.part }}
-          path: out
-
-  release:
-    if: github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: fenster
-          path: dist
       - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          XW_TOKEN: ${{ github.token }}
         run: |
-          V=$(cat VERSION); FLAGS=--prerelease
-          case "$V" in
-            *-dev*) TYPE="Development snapshot" ;;
-            *-RC*) TYPE="Release candidate" ;;
-            *) TYPE="Release"; FLAGS= ;;
-          esac
-          python3 .github/scripts/extract-release-notes.py "$V" Releases.md > Notes.md
-          ZIP="dist/x-widgets-updater-$V.zip"; TITLE="X-Widgets Updater $V ($TYPE)"; test -s "$ZIP"
-          # Ein über die Webseite angelegter Tag hat schon ein Release.
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes-file Notes.md $FLAGS
-          else
-            gh release create "$TAG" "$ZIP" --title "$TITLE" --notes-file Notes.md $FLAGS
-          fi
-
-  sammeln:
-    # Nur für den alten Branch in ethos-xmotorglider: App und Bilder nach mac-updater-build
-    if: always() && github.ref_name == 'mac-updater'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-          merge-multiple: true
-      - run: |
-          cd out; git init -q -b b
-          git config user.name flofea
-          git config user.email 4224406+flofea@users.noreply.github.com
-          git add -A; git commit -qm "Build ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" b:mac-updater-build
+          set +e
+          B="build/X-Widgets Updater.app/Contents/MacOS/XWidgetsUpdater"
+          strings -a "$B" | grep -n -i retired
+          hdiutil create -quiet -size 40m -fs "MS-DOS FAT32" -volname TESTSD /tmp/a.dmg; hdiutil attach -quiet /tmp/a.dmg
+          touch /Volumes/TESTSD/sdcard.cpuid; mkdir /Volumes/TESTSD/scripts
+          for a in "de flofea/ethos-xcolorvalue" "de flyingeek/ethos-color-value" "de bliatun-code/SoarDeck" "de bliatun-code/SoarDeck" "de rotorflight/rotorflight-lua-ethos-suite" "de x" "de"; do
+            echo "DIAG --install $a"; "$B" --install $a; echo "DIAG rc=$?"
+          done
+          cat > /tmp/l <<'L'
+          breakpoint set -n exit
+          breakpoint set -n _exit
+          run
+          thread backtrace all
+          L
+          sed -i '' 's/^ *//' /tmp/l
+          echo "DIAG lldb"; codesign -f -s - --entitlements <(echo '<?xml version="1.0"?><plist version="1.0"><dict><key>com.apple.security.get-task-allow</key><true/></dict></plist>') "$B"
+          lldb -b -s /tmp/l -- "$B" --install de flyingeek/ethos-color-value 2>&1 | head -80

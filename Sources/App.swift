@@ -354,6 +354,7 @@ struct UpdaterApp: App {
 enum Main {
     // Nicht async: Liefe das Fenster innerhalb eines async-Aufrufs, kämen Tasks auf dem MainActor nie dran.
     @MainActor static func main() {
+        setvbuf(stdout, nil, _IONBF, 0)
         let args = Array(CommandLine.arguments.dropFirst())
         switch args.first {
         case "--check": selfCheck(); exit(0)

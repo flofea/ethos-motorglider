@@ -1,10 +1,20 @@
 #!/bin/bash
 # Prüft die App an FAT32-Abbildern, die wie eine Senderkarte aussehen.
-# Teile: kopieren | grenzen | fenster | fremd (je ein eigener Rechner, alle nutzen /Volumes)
+# Teile: kopieren | grenzen | fremd | fenster, ohne Angabe alle nacheinander.
+# Nacheinander, weil alle /Volumes benutzen und GitHub oft nur einen Mac hergibt.
 set -euo pipefail
 cd "$(dirname "$0")"
 APP="build/X-Widgets Updater.app"; BIN="$PWD/$APP/Contents/MacOS/XWidgetsUpdater"
+if [ $# = 0 ]; then
+  bad=""
+  for part in kopieren grenzen fremd fenster; do echo "== $part"; bash "$0" $part || bad="$bad $part"; done
+  [ -z "$bad" ] || { echo "DURCHGEFALLEN:$bad"; exit 1; }
+  echo "ALLE TEILE OK"; exit 0
+fi
 T=$(mktemp -d); S=/Volumes/TESTSD; mkdir -p shots
+# nur die eigenen Abbilder wieder auswerfen
+cleanup() { pkill -x XWidgetsUpdater || true; for v in TESTSD TESTSD2; do [ ! -e $T/$v.dmg ] || hdiutil detach -quiet -force /Volumes/$v || true; done; }
+trap cleanup EXIT
 state() { (cd $S && find scripts logs -type f | sort | xargs shasum); }
 fail() { echo "TEST FEHLGESCHLAGEN: $*"; screencapture -x shots/fehler.png || true; exit 1; }
 say() { echo "[$SECONDS s] $*"; }
@@ -74,7 +84,12 @@ fremd)
   "$BIN" --add "nur text" | tee $T/1; grep -q "GitHub-Link" $T/1 || fail "Eingabe"
   for r in https://github.com/flyingeek/ethos-color-value bliatun-code/SoarDeck rotorflight/rotorflight-lua-ethos-suite; do
     echo "FREMD $r"; "$BIN" --add $r; n=${r#https://github.com/}
-    "$BIN" --install de $n || true; "$BIN" --install de $n || true
+    for lauf in 1 2; do
+      rc=0; "$BIN" --install de $n > $T/f$lauf 2>&1 || rc=$?
+      echo "Lauf $lauf, Ende $rc:"; cat $T/f$lauf
+      [ -s $T/f$lauf ] && [ $rc -lt 2 ] || { ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true; fail "$n endet ohne Ergebnis"; }
+    done
+    if grep -q " installed " $T/f1; then grep -q " current " $T/f2 || fail "$n ist nach der Installation nicht aktuell"; fi
   done
   [ "$before" = "$(cd $S && shasum logs/*/* scripts/fremd/main.lua)" ] || fail "fremde Dateien geändert"
   ls $S/scripts; say fremd ;;
