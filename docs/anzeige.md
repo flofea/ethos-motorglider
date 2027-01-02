@@ -8,18 +8,21 @@
 
 ![Flugscreen mit Motor und GPS](flug-de.png)
 
+Jedes Feld ist gleich aufgebaut: Name links oben, der aktuelle Wert groß links unten, der größte (↑) oder kleinste Wert (↓) des Flugs klein rechts oben.
+
 | Feld | Bedeutung |
 |---|---|
-| **Vario** | Grün bei Steigen, rot bei starkem Sinken, dazwischen neutral. Der Balken reicht bis ±5 m/s, die Zahl geht weiter. **Max** ist das beste Steigen des Flugs, geglättet, ein einzelner Ausreißer zählt also kaum |
-| **Höhe** | Aktuelle Höhe, links daneben die größte Höhe des Flugs (**Max**), darunter der Verlauf der letzten 3 Minuten. Ab 1000 m wird die Zahl etwas kleiner |
-| **Speed** | Aktuelle Geschwindigkeit, rechts daneben die höchste des Flugs (**Max**). Nur mit GPS |
-| **Distanz** | Entfernung zum Modell. Nur mit GPS |
+| **Vario** | Grün bei Steigen, rot bei starkem Sinken, dazwischen neutral. Der Balken reicht bis ±5 m/s, die Zahl geht weiter. ↑ ist das beste Steigen des Flugs, geglättet, ein einzelner Ausreißer zählt also kaum |
+| **Höhe** | Aktuelle Höhe, ↑ ist die größte des Flugs, darunter der Verlauf der letzten 3 Minuten |
+| **Speed** | Aktuelle Geschwindigkeit, ↑ ist die höchste des Flugs. Nur mit GPS |
+| **Distanz** | Entfernung zum Modell, ↑ ist die größte des Flugs. Nur mit GPS |
 | **Flugzeit** | Dauer des Flugs |
 | **Uhrzeit** (Kapsel mit Uhr) | Uhrzeit des Senders |
 | **Motor** | Motorlaufzeit, orange solange der Motor läuft. Nur mit Motor |
 | **Akku** | Restkapazität, der Strich im Balken markiert die Reserve. Nur mit Motor |
-| **Zelle** | Zellspannung |
-| **Empfänger** | Empfängerspannung, klein daneben die Empfangsqualität |
+| **Lipo** | Mit Lipo-Sensor: bis zu 6 Einzelzellen und groß die Gesamtspannung, ↓ ist die kleinste Zelle des Flugs. Ersetzt „Zelle“ und „Empfänger“. Zellen unter dem Grenzwert werden gelb oder rot |
+| **Zelle** | Ohne Lipo-Sensor: Zellspannung, ↓ ist die kleinste des Flugs |
+| **Empfänger** | Ohne Lipo-Sensor: Empfängerspannung, ↓ ist die kleinste des Flugs, klein daneben die Empfangsqualität. Die Warnung gibt es auch mit Lipo-Sensor |
 | **Kachel rechts unten** | Flugphase und Antrieb |
 
 ### Farben im Höhenverlauf
@@ -30,6 +33,14 @@
 | Grün | Steigen |
 | Rot | Sinken |
 | Grau | Höhe bleibt gleich |
+
+## Flugbilanz
+
+![Flugbilanz nach der Landung](flugbilanz.png)
+
+Nach der Landung zeigt das Widget anstelle von Höhe, Speed und Distanz bis zu 5 Minuten lang die größten und kleinsten Werte des Flugs. Ab dem zweiten Flug im Logbuch steht rechts oben der bisherige Bestwert (**BEST**), ein eingestellter oder übertroffener Bestwert ist grün (**REKORD**).
+
+Die Bilanz verschwindet, sobald der Motor läuft oder sich das Modell wieder bewegt. Warnungen haben Vorrang, außer denen für Akku, Zelle und Empfänger. Bricht die Telemetrie im Flug ab, erscheint keine Bilanz.
 
 ## Varianten
 

@@ -30,6 +30,8 @@ local GREY_TIME   = 10     -- s:    so lange entfärbt eine neue rote Warnung im
 local GREY_SOFT   = 0.6    -- Gelb am Boden entfärbt nur teilweise
 local HOLD_TIME   = 3      -- s:    so lange muss eine Spannung unter dem Grenzwert liegen
 local LOST_SHOW   = 60     -- s:    "Telemetrie weg" bleibt höchstens so lange stehen
+local EXT_TAU     = 1      -- s:    Glättung für die kleinste Spannung, kurze Ausreißer zählen kaum
+local SUM_SHOW    = 300    -- s:    so lange steht die Flugbilanz nach der Landung
 local PAINT_DT    = 0.1    -- s:    höchstens 10 Bilder pro Sekunde
 
 ---------------------------------------------------------------------------
@@ -49,6 +51,34 @@ local function sval(src)
   local ok, v = pcall(readSource, src)
   -- NaN und unendlich aussortieren: string.format bricht damit ab
   if ok and type(v) == "number" and v > -1e9 and v < 1e9 then return v end
+  return nil
+end
+
+-- Einzelzellen eines Lipo-Sensors (FLVSS, MLVSS ...) in die Liste cells lesen.
+-- Liefert Zellenzahl, kleinste Zelle und Summe, oder nil ohne Sensor.
+local LIPO_MAX = 6                      -- so viele Zellen zeigt das Feld
+local CELLS_OPT, CELL_OPT = nil, {}
+local function readLipo(src, cells)
+  if src:category() == CATEGORY_TELEMETRY_SENSOR and not src:state() then return nil end
+  if CELLS_OPT == nil then CELLS_OPT = { options = OPTION_CELLS_COUNT } end
+  local n = src:value(CELLS_OPT)
+  if type(n) ~= "number" or n < 1 or n > 16 then return nil end
+  n = math.floor(n)
+  local min, sum = nil, 0
+  for i = 1, n do
+    local o = CELL_OPT[i]
+    if o == nil then o = { options = OPTION_CELL_INDEX(i) }; CELL_OPT[i] = o end
+    local v = src:value(o)
+    if type(v) ~= "number" or v <= 0 then return nil end   -- Sensor noch nicht vollständig
+    cells[i], sum = v, sum + v
+    if min == nil or v < min then min = v end
+  end
+  return n, min, sum
+end
+local function lipo(src, cells)
+  if src == nil then return nil end
+  local ok, n, min, sum = pcall(readLipo, src, cells)
+  if ok then return n, min, sum end
   return nil
 end
 
@@ -294,8 +324,8 @@ end
 ---------------------------------------------------------------------------
 local D = { sx = 1, sy = 1 }
 local SIZES = {
-  big     = { vario = 156, alt = 128, altBig = 156, altLong = 104, time = 84, timeLong = 64, val = 50, sum = 42, max = 34 },
-  compact = { vario = 104, alt = 84,  altBig = 104, altLong = 78, time = 50, timeLong = 42, val = 34, sum = 28, max = 28 },
+  big     = { vario = 156, varioLong = 118, alt = 118, altBig = 156, altLong = 128, time = 84, timeLong = 64, val = 50, sum = 42, ext = 42, max = 34 },
+  compact = { vario = 104, varioLong = 104, alt = 78, altBig = 104, altLong = 104, time = 50, timeLong = 42, val = 34, sum = 28, ext = 28, max = 28 },
 }
 
 local function setup()
@@ -508,6 +538,17 @@ local function stamp(name, x, y, col)
   end
 end
 
+-- Größter oder kleinster Wert des Flugs: klein, rechtsbündig, Pfeil davor. Ohne Wert bleibt der Platz leer.
+local function extreme(xr, y, s, up, size, col, arrowCol)
+  if s == nil then return end
+  local w = number(xr, y, s, size, col, true)
+  local m = phaseMask(up and "max" or "min")
+  if m then
+    lcd.color(arrowCol)
+    lcd.drawMask(X(xr) - w - (D.compact and 14 or 18), Y(y) - (D.compact and 18 or 22), m)
+  end
+end
+
 -- Dreht nur, wenn der Motor wirklich läuft
 local function propeller(running, col)
   stamp("power_p" .. (running and math.floor(now() * 10) % 4 or 0), 618, 344, col)
@@ -530,8 +571,8 @@ local function paintPlate(p, x, y, w, h, single, c)
   if single then
     caps(xm, y + h // 2, p.label .. " " .. p.val, D.compact and SMALL_ONE or BIG_ONE, room, ink)
   else
-    caps(xm, y + h * 0.28, p.label, D.compact and SMALL_LAB or BIG_LAB, room, ink)
-    caps(xm, y + h * 0.66, p.val, D.compact and SMALL_VAL or BIG_VAL, room, ink)
+    caps(xm, y + h * 0.25, p.label, D.compact and SMALL_LAB or BIG_LAB, room, ink)
+    caps(xm, y + h * 0.68, p.val, D.compact and SMALL_VAL or BIG_VAL, room, ink)
   end
 end
 
@@ -643,6 +684,69 @@ local function paintEngine(name, e, c)
 end
 
 ---------------------------------------------------------------------------
+-- Logbuch im Speicher: Summen, Bestwerte und Zeilen
+---------------------------------------------------------------------------
+local function newSum() return { n = 0, dauer = 0, motor = 0 } end
+
+local function addToSum(s, r)
+  s.n = s.n + 1
+  s.dauer = s.dauer + (r.dauer or 0)
+  s.motor = s.motor + (r.motor or 0)
+  if r.maxh and (s.maxh == nil or r.maxh > s.maxh) then s.maxh = r.maxh end
+  if r.maxv and (s.maxv == nil or r.maxv > s.maxv) then s.maxv = r.maxv end
+  if r.steig and (s.steig == nil or r.steig > s.steig) then s.steig = r.steig end
+  if r.dauer and (s.longest == nil or r.dauer > s.longest) then s.longest = r.dauer end
+end
+
+-- Ein Logbuch im Speicher für Historie und Flugbilanz. Flüge bleiben als Textzeilen
+-- liegen (rund 0,1 KB statt 1 KB je Flug), zerlegt werden nur die sichtbaren.
+-- Lua hat auf dem Sender etwa 2 MB für alle Skripte zusammen.
+local MAX_ROWS = 1000                    -- ältere Flüge zählen nur noch in den Summen
+local book = { rows = {}, sum = newSum(), rev = 0, checkT = -1000 }
+
+-- Neu laden, sobald das Modell wechselt oder die Datei sich ändert.
+-- Lange Logbücher werden über mehrere Durchläufe verteilt eingelesen.
+local function updateBook()
+  local L = book.loader
+  if L then
+    for _ = 1, HIST_CHUNK do
+      local line = L.f:read("l")         -- Ethos kennt file:lines() nicht
+      if line == nil then
+        L.f:close()
+        if #L.rows > MAX_ROWS then
+          L.rows = table.move(L.rows, #L.rows - MAX_ROWS + 1, #L.rows, 1, {})
+        end
+        book.rows, book.sum, book.loader = L.rows, L.sum, nil
+        book.rev = book.rev + 1
+        return
+      end
+      local r = parseFlight(line)
+      if r then
+        L.rows[#L.rows + 1] = line
+        addToSum(L.sum, r)
+        if #L.rows >= 2 * MAX_ROWS then
+          L.rows = table.move(L.rows, MAX_ROWS + 1, #L.rows, 1, {})
+        end
+      end
+    end
+    return
+  end
+  local t = now()
+  if t - book.checkT < HIST_CHECK and t >= book.checkT then return end
+  book.checkT = t
+  local file = modelFile()
+  local size = fileSize(file)
+  if file == book.file and size == book.size then return end
+  if file ~= book.file then              -- anderes Modell: alte Flüge sofort weg
+    book.rows, book.sum = {}, newSum()
+    book.rev = book.rev + 1
+  end
+  book.file, book.size = file, size
+  local f = io.open(file, "r")
+  if f then book.loader = { f = f, rows = {}, sum = newSum() } end
+end
+
+---------------------------------------------------------------------------
 -- WIDGET 1: Flug
 ---------------------------------------------------------------------------
 local flight = {}
@@ -673,6 +777,7 @@ function flight.create()
     rxSrc = namedSource("RxBatt"), sigSrc = namedSource("RSSI"),
     gyroDir = DIR_ABOVE, gyroOn = 0, hookDir = DIR_ABOVE,
     cellWarn = 0, cellBad = 0, rxWarn = 0, rxBad = 0,
+    cells = {},
     plates = {}, plateN = 0, hold = {}, redOn = {}, grey = 0, greyT = -1000, evalT = now(),
   }
 end
@@ -721,6 +826,23 @@ local function moveFold(o, out, dt, timeOut, timeIn)
   if o.foldPos < target then o.foldPos, o.foldMove = math.min(target, o.foldPos + step), 1
   elseif o.foldPos > target then o.foldPos, o.foldMove = math.max(target, o.foldPos - step), -1
   else o.foldMove = 0 end
+end
+
+-- Größte Distanz und kleinste Spannungen des Flugs (o = Widget oder Demo)
+local function low(o, key, v, dt)
+  if v == nil then return end
+  local f = o[key .. "F"]
+  f = f and f + (v - f) * math.min(1, dt / EXT_TAU) or v
+  o[key .. "F"] = f
+  if o[key] == nil or f < o[key] then o[key] = f end
+end
+local function trackExtremes(o, dist, cellV, rx, dt)
+  if dist and (o.maxd == nil or dist > o.maxd) then o.maxd = dist end
+  low(o, "minCell", cellV, dt)
+  low(o, "minRx", rx, dt)
+end
+local function resetExtremes(o)
+  o.maxd, o.minCell, o.minCellF, o.minRx, o.minRxF = nil, nil, nil, nil, nil
 end
 
 -- Barogramm: Ringpuffer mit Höhe und Zustand (up / down / flat / motor)
@@ -847,6 +969,21 @@ local function updatePlates(w, t)
   end
   w.plateN = n
 
+  -- Flugbilanz nach der Landung. Akku, Zelle und Empfänger dürfen dann leer sein und
+  -- verdecken sie nicht, alle anderen gelben und roten Melder haben Vorrang.
+  local sum = w.sumT ~= nil
+  if demo then sum = d.ground and d.flightSec > 5 and not d.motorRun end
+  if sum then
+    red, yellow = false, false
+    for i = 1, candN do
+      local q = cand[i]
+      if q.lv > 0 and q.id ~= "batt" and q.id ~= "cell" and q.id ~= "rx" then sum = false end
+      if q.lv == 2 then red = true elseif q.lv == 1 then yellow = true end
+    end
+    if sum then red, yellow = false, false end
+  end
+  w.sumShow = sum
+
   -- Entfärben: am Boden solange die Warnung steht, im Flug nur kurz nach einer neuen roten
   local on = w.redOn
   for k in pairs(on) do on[k] = false end
@@ -864,6 +1001,11 @@ local function updatePlates(w, t)
   else w.grey = 0 end
 end
 
+-- Lipo-Feld statt Zelle und Empfänger? Die Demo zeigt es auch, solange gar keine Zelle gewählt ist.
+local function hasLipo(w, demo)
+  return w.lipoSrc ~= nil or (demo and w.cell == nil and w.drive ~= DRIVE_NONE)
+end
+
 local demoStep
 function flight.wakeup(w)
   local t = now()
@@ -876,6 +1018,9 @@ function flight.wakeup(w)
   if w.gps == 1 then spd = sval(w.speed) end
   w.v, w.h, w.spd = v, alt, spd
   w.dst, w.pct, w.cellV = sval(w.dist), sval(w.akku), sval(w.cell)
+  if w.lipoSrc then                     -- Lipo-Sensor: "Zelle" ist immer die schwächste
+    w.lipoN, w.cellV, w.lipoSum = lipo(w.lipoSrc, w.cells)
+  else w.lipoN = nil end
   if w.pct then w.akkuLast = w.pct end
   local a = sval(w.armedSrc)
   if a == nil then w.armed = nil else w.armed = a > 0 end
@@ -913,6 +1058,8 @@ function flight.wakeup(w)
         w.t0 = t - w.startT
         w.logFile, w.pendT, w.pendLand = modelFile(), t, false
         w.maxh, w.maxv, w.bestClimb, w.varioF = nil, nil, nil, 0
+        resetExtremes(w)
+        w.sumT = nil
         w.motorSec, w.starts = w.preMotor, w.preStarts
         w.datum, w.zeit = dateStr("%Y-%m-%d"), dateStr("%H:%M")
         w.akku0, w.akkuLast = w.pct, w.pct
@@ -935,6 +1082,7 @@ function flight.wakeup(w)
       if w.bestClimb == nil or w.varioF > w.bestClimb then w.bestClimb = w.varioF end
     end
     if w.akku0 == nil then w.akku0 = w.pct end
+    trackExtremes(w, w.gps == 1 and w.dst or nil, w.cellV, w.rx, dt)
 
     local lost  = alt == nil and spd == nil
     local still, need = false, LAND_TIME
@@ -952,11 +1100,19 @@ function flight.wakeup(w)
       if w.landT >= need then
         finishFlight(w, t - w.landT)
         w.state, w.startT, w.baseAlt = "ground", 0, alt
+        -- Bilanz nur nach einer erkannten Landung, nicht wenn bloß die Telemetrie weg ist
+        if not lost then w.sumT, w.sumAlt = t, alt end
       end
     else
       w.landT = 0
     end
     if w.state == "air" then keepPending(w, t) end
+  end
+  -- Flugbilanz ausblenden, sobald sich wieder etwas rührt: beim Start zählt die aktuelle Höhe
+  if w.sumT then
+    if t - w.sumT > SUM_SHOW or t < w.sumT or w.startT > 0 or run or (spd and spd > START_SPEED / 2)
+      or (alt and w.sumAlt and math.abs(alt - w.sumAlt) > 3) then w.sumT = nil
+    else updateBook() end
   end
   w.motorRun = run
   if w.state == "air" then w.flightSec = t - w.t0 - w.landT end
@@ -1005,13 +1161,14 @@ local function demoReset(d)
   d.maxh, d.maxv, d.pct = 0, 0, 100
   d.motorSec, d.flightSec, d.starts = 0, 0, 0
   d.bestClimb = 0
+  resetExtremes(d)
   d.x, d.y, d.heading = 0, 0, 0
 end
 
 function demoStep(w, t, dt)
   local d = w.demoState
   if d == nil then
-    d = { h = 0, v = 0, spd = 0, ground = true, baro = {}, baroT = -10, t0 = t }
+    d = { h = 0, v = 0, spd = 0, ground = true, cells = {}, baro = {}, baroT = -10, t0 = t }
     demoReset(d)
     w.demoState = d
   end
@@ -1063,6 +1220,13 @@ function demoStep(w, t, dt)
     d.pct = math.max(0, d.pct - 0.7 * dt)     -- damit auch die Warnfarben zu sehen sind
   end
   d.cellV = 3.45 + 0.0072 * d.pct - (run and 0.08 or 0)
+  if hasLipo(w, true) then              -- sechs leicht verschiedene Zellen, die vierte ist die schwächste
+    d.lipoN, d.lipoSum = LIPO_MAX, 0
+    for i = 1, LIPO_MAX do
+      d.cells[i] = d.cellV + (i == 4 and 0 or 0.01 + 0.01 * (i % 3))
+      d.lipoSum = d.lipoSum + d.cells[i]
+    end
+  else d.lipoN = nil end
 
   if not d.ground then
     d.flightSec = d.flightSec + dt
@@ -1075,6 +1239,7 @@ function demoStep(w, t, dt)
   d.rx  = w.rx or 7.9
   d.sig = w.sig or 92 + 4 * math.sin(t * 0.3)
   d.dst = math.sqrt(d.x * d.x + d.y * d.y)
+  if not d.ground then trackExtremes(d, w.gps == 1 and d.dst or nil, d.cellV, d.rx, dt) end
   recordBaro(d, t, d.h, run and not d.ground)
 end
 
@@ -1124,6 +1289,80 @@ local function paintBaro(b, c, yt, yb)
   end
 end
 
+-- Lipo: Zellen im Raster, darunter groß die Gesamtspannung, rechts oben die kleinste Zelle des Flugs
+local lipoLabel = {}
+local function paintLipo(w, d, c, full)
+  local n = d.lipoN
+  local label = "@i18n(flight.lipo)@"
+  if n then
+    label = lipoLabel[n] or label .. " " .. n .. "S"
+    lipoLabel[n] = label
+  end
+  text(430, 326, label, D.label, c.mute)
+  extreme(590, D.compact and 332 or 328, d.minCell and comma(string.format("%.2f", d.minCell)), false, D.n.max, c.fg, c.mute)
+  local warn, bad = w.cellWarn / 100, w.cellBad / 100
+  local h = D.compact and 38 or 36
+  for i = 1, math.min(n or 0, LIPO_MAX) do
+    local v = d.cells[i]
+    local x, y = 428 + (i - 1) % 3 * 56, 338 + (i - 1) // 3 * (h + 4)
+    local fill, ink = c.tile, c.fg
+    if v < bad then fill, ink = full.badSig, full.white
+    elseif v < warn then fill, ink = full.warnSig, full.black end
+    rect(x, y, 52, h, fill)
+    number(x + 3, y + h / 2 + 10 / (D.compact and D.sy or 1), comma(string.format("%.2f", v)), 28, ink)
+  end
+  local col = (w.cellLv == 2 and full.badVal) or (w.cellLv == 1 and full.warnVal) or c.fg
+  valueUnit(430, 464, n and comma(string.format("%.1f", d.lipoSum)) or "--", "V", D.n.val, col, c)
+end
+
+-- Flugbilanz: Extremwerte des letzten Flugs, an der Stelle von Höhe, Speed und Distanz
+local sumPos = 0
+-- best = bisheriger Bestwert aus dem Logbuch (nil = keiner)
+local function sumTile(c, rows, label, up, v, str, unit, best, bestStr)
+  local col, row = sumPos % 2, sumPos // 2
+  sumPos = sumPos + 1
+  local x, xr = 418 + col * 198, col == 0 and 594 or 784
+  local y = (rows > 2 and 74 or 96) + row * (rows > 2 and 82 or 104)
+  text(x, y, label, D.label, c.mute)
+  local m = phaseMask(up and "max_s" or "min_s")
+  if m then lcd.drawMask(X(x) + lcd.getTextSize(label) + 5, Y(y) - (D.compact and 10 or 13), m) end
+  local record = best ~= nil and v >= best
+  if record then text(xr, y, "@i18n(flight.record)@", D.label, c.best, RIGHT)
+  elseif best then
+    local w = number(xr, y, bestStr, 28, c.mute, true)
+    text(xr - (w + 5) / D.sx, y, "@i18n(flight.best)@", FONT_XS_BOLD, c.mute, RIGHT)
+  end
+  valueUnit(x, y + 46, str, unit, D.n.val, record and c.best or c.fg, c)
+  if row < rows - 1 then rect(x, y + 56, xr - x, 1, c.line) end
+end
+
+local function paintSummary(w, d, demo, c)
+  rect(400, 0, 400, 44, c.up)
+  text(418, 32, "@i18n(flight.summary)@", D.compact and FONT_S_BOLD or FONT_L_BOLD, c.ink)
+  number(784, 33, fmtMMSS(d.flightSec), D.n.max, c.ink, true)
+  -- Bestwerte erst ab dem zweiten Flug, der erste wäre immer ein Rekord
+  local s = not demo and book.file == w.logFile and book.sum.n > 1 and book.sum or nil
+  local gps = w.gps == 1
+  local rx = not hasLipo(w, demo) and d.minRx or nil
+  local n = (d.maxh and 1 or 0) + (d.bestClimb and 1 or 0) + (d.minCell and 1 or 0) + (rx and 1 or 0)
+  if gps then n = n + (d.maxv and 1 or 0) + (d.maxd and 1 or 0) end
+  local rows = (n + 1) // 2
+  sumPos = 0
+  if d.maxh then
+    sumTile(c, rows, "@i18n(flight.altitude)@", true, math.floor(d.maxh + 0.5), fmtInt(d.maxh), "m", s and s.maxh, s and fmtInt(s.maxh))
+  end
+  if gps and d.maxv then
+    sumTile(c, rows, "@i18n(flight.speed)@", true, math.floor(d.maxv + 0.5), fmtInt(d.maxv), "km/h", s and s.maxv, s and fmtInt(s.maxv))
+  end
+  if d.bestClimb then
+    sumTile(c, rows, "@i18n(flight.climb)@", true, math.floor(d.bestClimb * 10 + 0.5) / 10, fmtVario(d.bestClimb), "m/s",
+      s and s.steig, s and fmtVario(s.steig))
+  end
+  if gps and d.maxd then sumTile(c, rows, "@i18n(flight.distance)@", true, d.maxd, fmtInt(d.maxd), "m") end
+  if d.minCell then sumTile(c, rows, "@i18n(flight.cell)@", false, d.minCell, comma(string.format("%.2f", d.minCell)), "V") end
+  if rx then sumTile(c, rows, "@i18n(flight.receiver)@", false, rx, comma(string.format("%.1f", rx)), "V") end
+end
+
 function flight.paint(w)
   setup()
   local c = colors(w.theme, w.grey)
@@ -1153,34 +1392,43 @@ function flight.paint(w)
     end
   end
   lcd.drawFilledRectangle(X(12), Y(150) - 1, X(72), 3)
-  text(384, 34, "@i18n(flight.vario)@", D.label, ink, RIGHT)
-  number(386, 200, fmtVario(d.v), N.vario, ink, true)
-  text(384, 246, "m/s", D.row, ink, RIGHT)
-  text(144, 246, "@i18n(flight.max)@", D.label, ink)
-  number(186, 246, d.bestClimb and fmtVario(d.bestClimb) or "--", N.max, ink)
+  -- Jedes Feld gleich: Name links oben, Hauptwert groß links unten, Max/Min klein rechts oben
+  text(122, 34, "@i18n(flight.vario)@", D.label, ink)
+  text(122 + (lcd.getTextSize("@i18n(flight.vario)@") + 8) / D.sx, 34, "m/s", D.unit, ink)
+  extreme(384, 40, d.bestClimb and fmtVario(d.bestClimb), true, N.ext, ink, ink)
+  local vs = fmtVario(d.v)
+  number(118, 268, vs, #vs > 4 and N.varioLong or N.vario, ink)
 
-  -- Höhe, Max und Barogramm. Mit GPS stehen Speed und Distanz darunter,
+  -- Höhe über dem Barogramm. Mit GPS stehen Speed und Distanz darunter,
   -- ohne GPS bekommen Höhe und Barogramm den ganzen Platz.
   local gps = w.gps == 1
   local ground = d.ground or (not demo and w.state ~= "air")
-  if w.plateN > 0 then paintPlates(w.plates, w.plateN, gps and 128 or 192, gps and 76 or 98, full)
-  elseif gps then paintBaro(d.baro, c, 134, 207)
-  else paintBaro(d.baro, c, 178, 298) end
-  text(424, 34, "@i18n(flight.altitude)@", D.label, c.mute)
-  text(424, 58, "@i18n(flight.last3)@", D.unit, c.mute)
-  text(424, 92, "@i18n(flight.max)@", D.label, c.mute)
-  number(466, 92, fmtInt(d.maxh), N.max, c.fg)
-  local alt, yAlt = fmtInt(d.h), gps and 112 or 140
-  -- vierstellig kleiner, sonst stößt die Höhe an Max
-  number(754, yAlt, alt, #alt > 3 and N.altLong or (gps and N.alt or N.altBig), c.fg, true)
-  text(782, yAlt, "m", D.row, c.fg, RIGHT)
-  if gps then
-    text(424, 236, "@i18n(flight.speed)@", D.label, c.mute)
-    valueUnit(424, 284, fmtInt(d.spd), "km/h", N.val, c.fg, c)
-    local mw = number(592, 236, fmtInt(d.maxv), N.max, c.fg, true)
-    text(586 - mw / D.sx, 236, "@i18n(flight.max)@", D.label, c.mute, RIGHT)
-    text(620, 236, "@i18n(flight.distance)@", D.label, c.mute)
-    valueUnit(620, 284, fmtInt(d.dst), "m", N.val, c.fg, c)
+  if w.sumShow then paintSummary(w, d, demo, c)
+  else
+    if w.plateN > 0 then paintPlates(w.plates, w.plateN, gps and 142 or 192, gps and 62 or 98, full)
+    elseif gps then paintBaro(d.baro, c, 144, 207)
+    else paintBaro(d.baro, c, 186, 298) end
+    text(424, 34, "@i18n(flight.altitude)@", D.label, c.mute)
+    extreme(784, 40, d.maxh and fmtInt(d.maxh), true, N.ext, c.fg, c.mute)
+    local alt, yAlt = fmtInt(d.h), gps and 130 or 166
+    local aw = number(420, yAlt, alt, (gps and N.alt) or (#alt > 3 and N.altLong) or N.altBig, c.fg)
+    text(420 + (aw + 8) / D.sx, yAlt, "m", D.row, c.mute)
+    local used = X(420) + aw + 16 + lcd.getTextSize("m")
+    if w.plateN == 0 then
+      lcd.font(D.unit)
+      if X(784) - lcd.getTextSize("@i18n(flight.last3)@") > used then
+        text(784, yAlt, "@i18n(flight.last3)@", D.unit, c.mute, RIGHT)
+      end
+    end
+    if gps then
+      text(424, 236, "@i18n(flight.speed)@", D.label, c.mute)
+      valueUnit(424, 284, fmtInt(d.spd), "km/h", N.val, c.fg, c)
+      extreme(592, 236, d.maxv and fmtInt(d.maxv), true, N.max, c.fg, c.mute)
+      text(620, 236, "@i18n(flight.distance)@", D.label, c.mute)
+      valueUnit(620, 284, fmtInt(d.dst), "m", N.val, c.fg, c)
+      local md = d.maxd and fmtInt(d.maxd)
+      extreme(784, 236, md, true, md and #md > 4 and 28 or N.max, c.fg, c.mute)
+    end
   end
 
   -- Unterer Bereich
@@ -1222,11 +1470,18 @@ function flight.paint(w)
     rect(298 + 0.98 * reserve - 1, 400, 3, 16, c.fg)
   end
 
-  -- Daneben, bei jedem Modell gleich: Zelle, Empfänger und Signal
-  cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V",
-    (w.cellLv == 2 and full.badVal) or (w.cellLv == 1 and full.warnVal) or nil)
-  cell(430, 414, "@i18n(flight.receiver)@", rx, "V",
-    (w.rxLv == 2 and full.badVal) or (w.rxLv == 1 and full.warnVal) or nil)
+  -- Daneben: Lipo mit Einzelzellen, sonst Zelle und Empfänger. Das Signal steht immer unten rechts
+  if hasLipo(w, demo) then paintLipo(w, d, c, full)
+  else
+    cell(430, 326, "@i18n(flight.cell)@", d.cellV and comma(string.format("%.2f", d.cellV)) or "--", "V",
+      (w.cellLv == 2 and full.badVal) or (w.cellLv == 1 and full.warnVal) or nil)
+    cell(430, 414, "@i18n(flight.receiver)@", rx, "V",
+      (w.rxLv == 2 and full.badVal) or (w.rxLv == 1 and full.warnVal) or nil)
+    local yExt = D.compact and 332 or 328
+    extreme(590, yExt, d.minCell and comma(string.format("%.2f", d.minCell)), false, N.max, c.fg, c.mute)
+    local mr = d.minRx and comma(string.format("%.1f", d.minRx))
+    extreme(590, yExt + 88, mr, false, mr and #mr > 3 and 28 or N.max, c.fg, c.mute)
+  end
   if d.sig then text(590, 460, fmtInt(d.sig) .. " " .. (w.sigUnit or "%"), D.label, c.mute, RIGHT) end
 
   -- Rechts: Flugphase, beim Klapptriebwerk auch der Impeller
@@ -1238,9 +1493,9 @@ function flight.paint(w)
     paintPhase(phase, d.motorRun, d.armed == false, c)
   end
   if demo then
-    rect(112, 14, 152, 58, c.ink)
-    text(188, 39, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, full.motor, CENTERED)
-    text(188, 64, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, full.motor, CENTERED)
+    rect(122, 66, 152, 58, c.ink)
+    text(198, 91, "@i18n(flight.demo)@", D.compact and FONT_S_BOLD or FONT_STD_BOLD, full.motor, CENTERED)
+    text(198, 116, (w.demo == 2 and d.ground) and "@i18n(flight.tilt)@" or "@i18n(flight.not_real)@", D.unit, full.motor, CENTERED)
   end
 end
 
@@ -1264,6 +1519,7 @@ function flight.configure(w)
   add(gpsF, addSource(w, "@i18n(config.speed)@", "speed"))
   add(gpsF, addSource(w, "@i18n(config.distance)@", "dist"))
   addSource(w, "@i18n(config.flight_timer)@", "flightTimer")
+  addSource(w, "@i18n(config.lipo)@", "lipoSrc")
   addSource(w, "@i18n(config.cell)@", "cell")
   addSource(w, "@i18n(config.receiver)@", "rxSrc")
   addSource(w, "@i18n(config.signal)@", "sigSrc")
@@ -1328,6 +1584,7 @@ function flight.read(w)
   w.cellBad  = storage.read("cellBad") or 0
   w.rxWarn   = storage.read("rxWarn") or 0
   w.rxBad    = storage.read("rxBad") or 0
+  w.lipoSrc  = storage.read("lipoSrc")
 end
 
 function flight.write(w)
@@ -1359,6 +1616,7 @@ function flight.write(w)
   storage.write("cellBad", w.cellBad)
   storage.write("rxWarn", w.rxWarn)
   storage.write("rxBad", w.rxBad)
+  storage.write("lipoSrc", w.lipoSrc)
 end
 
 ---------------------------------------------------------------------------
@@ -1367,68 +1625,8 @@ end
 local hist = {}
 local ROWS = 8
 
-local function newSum() return { n = 0, dauer = 0, motor = 0 } end
-
-local function addToSum(s, r)
-  s.n = s.n + 1
-  s.dauer = s.dauer + (r.dauer or 0)
-  s.motor = s.motor + (r.motor or 0)
-  if r.maxh and (s.maxh == nil or r.maxh > s.maxh) then s.maxh = r.maxh end
-  if r.maxv and (s.maxv == nil or r.maxv > s.maxv) then s.maxv = r.maxv end
-  if r.steig and (s.steig == nil or r.steig > s.steig) then s.steig = r.steig end
-  if r.dauer and (s.longest == nil or r.dauer > s.longest) then s.longest = r.dauer end
-end
-
--- Ein Logbuch im Speicher für alle Historie-Widgets. Flüge bleiben als Textzeilen
--- liegen (rund 0,1 KB statt 1 KB je Flug), zerlegt werden nur die sichtbaren.
--- Lua hat auf dem Sender etwa 2 MB für alle Skripte zusammen.
-local MAX_ROWS = 1000                    -- ältere Flüge zählen nur noch in den Summen
-local book = { rows = {}, sum = newSum(), rev = 0, checkT = -1000 }
-
 function hist.create()
   return { theme = 0, offset = 0 }
-end
-
--- Neu laden, sobald das Modell wechselt oder die Datei sich ändert.
--- Lange Logbücher werden über mehrere Durchläufe verteilt eingelesen.
-local function updateBook()
-  local L = book.loader
-  if L then
-    for _ = 1, HIST_CHUNK do
-      local line = L.f:read("l")         -- Ethos kennt file:lines() nicht
-      if line == nil then
-        L.f:close()
-        if #L.rows > MAX_ROWS then
-          L.rows = table.move(L.rows, #L.rows - MAX_ROWS + 1, #L.rows, 1, {})
-        end
-        book.rows, book.sum, book.loader = L.rows, L.sum, nil
-        book.rev = book.rev + 1
-        return
-      end
-      local r = parseFlight(line)
-      if r then
-        L.rows[#L.rows + 1] = line
-        addToSum(L.sum, r)
-        if #L.rows >= 2 * MAX_ROWS then
-          L.rows = table.move(L.rows, MAX_ROWS + 1, #L.rows, 1, {})
-        end
-      end
-    end
-    return
-  end
-  local t = now()
-  if t - book.checkT < HIST_CHECK and t >= book.checkT then return end
-  book.checkT = t
-  local file = modelFile()
-  local size = fileSize(file)
-  if file == book.file and size == book.size then return end
-  if file ~= book.file then              -- anderes Modell: alte Flüge sofort weg
-    book.rows, book.sum = {}, newSum()
-    book.rev = book.rev + 1
-  end
-  book.file, book.size = file, size
-  local f = io.open(file, "r")
-  if f then book.loader = { f = f, rows = {}, sum = newSum() } end
 end
 
 function hist.wakeup(w)

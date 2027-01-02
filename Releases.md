@@ -1,3 +1,16 @@
+# 27.1.0-dev7
+
+Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.
+
+- Same layout in every field: name at the top left, current value large at the bottom left, maximum (↑) or minimum (↓) of the flight small at the top right.
+- New: largest distance, lowest cell voltage and lowest receiver voltage of the flight.
+- New flight summary after landing, with best values and records from the flight log.
+- New LiPo field for sensors with single cells (FLVSS, MLVSS): up to 6 cells, total voltage and the lowest cell of the flight. It replaces the cell and receiver fields when a LiPo sensor is selected.
+
+Tested in the X20RS simulator (Ethos 26.2.1), not yet on a real radio.
+
+***
+
 # 27.1.0-dev6
 
 Development snapshot of **XMotorGlider** — Your Motor Glider Flight Assistant.

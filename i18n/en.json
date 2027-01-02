@@ -20,7 +20,6 @@
     "altitude": "ALTITUDE",
     "last3": "last 3 min",
     "distance": "DISTANCE",
-    "max": "MAX",
     "speed": "SPEED",
     "time": "AIR TIME",
     "receiver": "RECEIVER",
@@ -31,7 +30,12 @@
     "demo": "DEMO",
     "tilt": "Tilt to launch",
     "not_real": "not real values",
-    "best_climb": "BEST CLIMB"
+    "best_climb": "BEST CLIMB",
+    "summary": "FLIGHT SUMMARY",
+    "climb": "CLIMB",
+    "best": "BEST",
+    "record": "RECORD",
+    "lipo": "LIPO"
   },
   "plate": {
     "gyro": "GYRO",
@@ -104,7 +108,8 @@
     "hook": "Tow release",
     "hook_dir": "Release is open",
     "above0": "above 0",
-    "below0": "below 0"
+    "below0": "below 0",
+    "lipo": "LiPo sensor (single cells)"
   },
   "history": {
     "flights": "FLIGHTS",

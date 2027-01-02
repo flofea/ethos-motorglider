@@ -15,7 +15,9 @@
 - **XMotorGlider Flug**: Vario mit Farbfeld, Höhe mit Barogramm über 3 Minuten, Speed, Distanz, Flugzeit, Uhrzeit, Motorzeit, Akku, Zell- und Empfängerspannung und Flugphase
 - **Warnmelder** für Gyro, Motor scharf, Impeller, Akku, Zelle, Empfänger und Telemetrie. Der übrige Bildschirm wird dabei grau
 - Schleppkupplung offen oder zu
-- Jeder Wert hat bei allen Modellen einen festen Platz, Maximalwerte stehen direkt beim Messwert
+- Jeder Wert hat bei allen Modellen einen festen Platz, größte und kleinste Werte stehen klein rechts oben im Feld
+- **Flugbilanz** nach der Landung mit Rekorden aus dem Logbuch
+- **Lipo** mit bis zu 6 Einzelzellen
 - **XMotorGlider Historie**: alle Flüge des Modells mit Summen und Bestwerten
 - **Antrieb:** Ohne, Motor oder Klapptriebwerk. **GPS:** Ja oder Nein
 - Dunkle und helle Farben, Demo-Modus, Deutsch und Englisch

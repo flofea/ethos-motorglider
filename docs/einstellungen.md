@@ -35,7 +35,8 @@ Ein Feld ohne Sensor zeigt `--`, ebenso ein Telemetriesensor ohne Verbindung.
 | Speed | – | Geschwindigkeit in **km/h**, nur mit GPS |
 | Distanz | – | Entfernung in m, nur mit GPS |
 | Flugtimer | – | Optional: zeigt einen Ethos-Timer statt der eigenen Flugzeit |
-| Zellspannung | – | Spannung in V |
+| Lipo-Sensor | – | Optional: Sensor mit Einzelzellen wie FLVSS oder MLVSS. Ersetzt Zelle und Empfänger im Bild, die Grenzwerte für die Zelle gelten dann für die schwächste |
+| Zellspannung | – | Spannung in V, wenn kein Lipo-Sensor gewählt ist |
 | Empfängerspannung | `RxBatt`, falls vorhanden | Spannung in V |
 | Signal | `RSSI`, falls vorhanden | Empfangsqualität, mit der Einheit des Sensors |
 | Zelle gelb unter / rot unter | 0 (aus) | Grenzwerte für die Warnung, in V |

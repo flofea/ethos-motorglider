@@ -6,7 +6,7 @@
   "introduction": "Your Motor Glider Flight Assistant. Dein Flugassistent für Motorsegler.",
   "releaseNotes": {
     "format": "markdown",
-    "content": "## 27.1.0-dev6\n- Time of day in a capsule with a small clock.\n\n## 27.1.0-dev5\n- New symbol for the retractable engine: ring in orange (moving), green (ready) or with circling arcs (running).\n\n## 27.1.0-dev4\n- Warning lights for gyro, motor, impeller, battery, cell, receiver and telemetry.\n- Tow release display.\n\n## 27.1.0-dev1\n- Development snapshot of XMotorGlider.\n- Renamed project, widgets and storage paths."
+    "content": "## 27.1.0-dev7\n- Same layout in every field: value large at the bottom left, max/min small at the top right.\n- Flight summary after landing.\n- LiPo field with up to 6 cells.\n\n## 27.1.0-dev6\n- Time of day in a capsule with a small clock.\n\n## 27.1.0-dev5\n- New symbol for the retractable engine: ring in orange (moving), green (ready) or with circling arcs (running).\n\n## 27.1.0-dev4\n- Warning lights for gyro, motor, impeller, battery, cell, receiver and telemetry.\n- Tow release display.\n\n## 27.1.0-dev1\n- Development snapshot of XMotorGlider.\n- Renamed project, widgets and storage paths."
   },
   "folder": "xmotorglider",
   "files": [

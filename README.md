@@ -15,7 +15,9 @@
 - **XMotorGlider Flight**: vario with color field, altitude with a 3-minute barogram, speed, distance, flight time, clock, motor time, battery, cell and receiver voltage and flight phase
 - **Warning lights** for gyro, motor armed, impeller, battery, cell, receiver and telemetry, while the rest of the screen turns gray
 - Tow release open or closed
-- Every value has a fixed place on all models, maximum values are shown next to the live value
+- Every value has a fixed place on all models, maximum and minimum values are shown small at the top right of each field
+- **Flight summary** after landing with records from the flight log
+- **LiPo** with up to 6 single cells
 - **XMotorGlider History**: every flight of the model, with totals and best values
 - **Propulsion:** none, motor or retractable engine. **GPS:** yes or no
 - Dark and light colors, demo mode, English and German
