@@ -1,26 +1,55 @@
-name: Diagnose
+name: Build
+
+# Push und Pull Request: bauen und testen, die App hängt als Artefakt am Lauf.
+# Tags wie bei den X-Widgets veröffentlichen die App als Release:
+#   snapshot/27.1.0-dev1 -> Development snapshot (Vorabversion)
+#   release/27.1.0-RC1   -> Release candidate (Vorabversion)
+#   release/27.1.0       -> Release
+# Der Text kommt aus dem Abschnitt '# <Version>' in Releases.md.
+
 on:
   push:
     branches: [mac-updater]
+    tags: ['snapshot/*', 'release/*']
+  pull_request:
+
 permissions:
   contents: read
+
 jobs:
-  diagnose:
-    runs-on: macos-15
-    timeout-minutes: 10
+  version:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - env:
-          XW_TOKEN: ${{ github.token }}
+      - name: Tag, VERSION und Releases.md passen zusammen
         run: |
-          set +e
-          git clone -q https://github.com/flofea/ethos-xwidgets-updater neu || true
-          S="-swift-version 5 -parse-as-library -target arm64-apple-macos13.0"
-          xcrun swiftc -O $S Sources/*.swift -o alt-O & xcrun swiftc -Onone $S Sources/*.swift -o alt-Onone &
-          xcrun swiftc -O $S neu/Sources/*.swift -o neu-O & xcrun swiftc -Onone $S neu/Sources/*.swift -o neu-Onone & wait
-          hdiutil create -quiet -size 40m -fs "MS-DOS FAT32" -volname TESTSD /tmp/a.dmg; hdiutil attach -quiet /tmp/a.dmg
-          touch /Volumes/TESTSD/sdcard.cpuid; mkdir /Volumes/TESTSD/scripts
-          xcrun swiftc --version 2>&1 | sed 's/^/DIAG /'
-          for b in alt-O alt-Onone neu-O neu-Onone; do for r in flyingeek/ethos-color-value bliatun-code/SoarDeck bliatun-code/SoarDeck; do
-            echo "DIAG $b $r"; ./$b --install de $r; echo "DIAG rc=$?"
-          done; done
+          V=$(cat VERSION)
+          python3 .github/scripts/extract-release-notes.py "$V" Releases.md | grep -q '[^[:space:]]' \
+            || { echo "::error::Releases.md hat keinen Abschnitt '# $V'"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            case "$V" in *-dev*) want="snapshot/$V" ;; *) want="release/$V" ;; esac
+            [ "$GITHUB_REF_NAME" = "$want" ] || { echo "::error::Tag $GITHUB_REF_NAME, erwartet $want"; exit 1; }
+          fi
+
+  build:
+    needs: version
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: bash build.sh
+      - run: bash test.sh
+        env:
+          XW_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder
+          path: shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: build/*.zip
+

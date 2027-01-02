@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 APP="build/X-Widgets Updater.app"
 rm -rf build; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/AppIcon.iconset
+# -Onone: Mit -O übersprang der Compiler in einem async-Aufruf eine ganze Liste. Tempo ist hier egal.
 for arch in arm64 x86_64; do
-  xcrun swiftc -O -swift-version 5 -parse-as-library -target $arch-apple-macos13.0 Sources/*.swift -o build/$arch &
+  xcrun swiftc -Onone -swift-version 5 -parse-as-library -target $arch-apple-macos13.0 Sources/*.swift -o build/$arch &
   pids="${pids:-} $!"
 done
 for p in $pids; do wait "$p"; done

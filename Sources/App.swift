@@ -381,10 +381,14 @@ enum Main {
         guard case .found(let radio) = Core.findRadio() else { print("KEIN EINZELNER SENDER: \(Core.findRadio())"); exit(2) }
         do {
             var jobs: [Core.Job] = []
-            for repo in slug.map({ [Repo(slug: $0, title: $0, folder: "")] }) ?? Repo.defaults {
+            var list = Repo.defaults
+            if let slug { list = [Repo(slug: slug, title: slug, folder: "")] }
+            for repo in list {
                 jobs.append(Core.Job(repo: repo, package: try await Core.newest(repo.slug, lang: lang)))
             }
-            for d in try await Core.update(jobs, radio: radio, progress: { _ in }) {
+            let done = try await Core.update(jobs, radio: radio, progress: { _ in })
+            guard done.count == list.count else { print("FEHLER: nur \(done.count) von \(list.count) bearbeitet"); exit(3) }
+            for d in done {
                 let now = Core.installed(d.repo, on: radio)
                 print("\(d.repo.folder) \(d.package.version.text) \(d.outcome) erkannt=\(now?.version ?? "nichts")")
             }
