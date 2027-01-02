@@ -56,7 +56,7 @@ final class Model: ObservableObject {
         do {
             let lang = lang
             let result = try await Task.detached {
-                try await Core.updateAll(lang: lang, radio: radio) { text in await MainActor.run { self.message = text } }
+                try await Core.updateAll(lang: lang, radio: radio) { text in Task { @MainActor in if self.busy { self.message = text } } }
             }.value
             let count = result.filter { $0.2 == .installed }.count
             message = count == 0 ? "Alles war schon aktuell." : "Fertig. Jetzt auswerfen und den Sender neu starten."

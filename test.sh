@@ -36,14 +36,20 @@ kopieren)
   "$BIN" --snapshot shots/3-aktuell.png
   "$BIN" --install en | tee $T/3; grep -q 'lang = "en"' $S/scripts/xswitchmap/build_info.lua || fail "Sprache"; say englisch ;;
 grenzen)
-  filled; "$BIN" --install en; say installiert
-  # Karte zu voll: alter Stand muss zurückkommen
-  echo kaputt >> $S/scripts/xmotorglider/main.lua; rm -rf $S/scripts/xmotorglider/phasen; a=$(state)
-  dd if=/dev/zero of=$S/voll bs=1m 2>/dev/null || true; dd if=/dev/zero of=$S/voll2 bs=4k 2>/dev/null || true; say voll
+  filled; mkdir $T/bench; for i in $(seq 200); do head -c 2000 /dev/urandom > $T/bench/$i; done
+  say "cp, 200 Dateien:"; cp -R $T/bench $S/bench; say fertig; rm -rf $S/bench
+  a=$(state); XW_FAILAT=30 "$BIN" --install de | tee $T/1 && fail "Abbruch nicht gemeldet" || true; say Abbruch
+  grep -q "Testabbruch" $T/1 || fail "falsche Meldung"; [ ! -e $S/scripts/xmotorglider ] || fail "halber Ordner blieb"
+  [ "$a" = "$(state)" ] || fail "nach Abbruch verändert"
+  # Bestehendes Widget, Abbruch mittendrin: alter Stand muss zurückkommen
+  mkdir -p $S/scripts/xmotorglider/ziffern; echo alt > $S/scripts/xmotorglider/main.lua; echo alt > $S/scripts/xmotorglider/ziffern/x.png
+  a=$(state); XW_FAILAT=30 "$BIN" --install de | tee $T/2 && fail "Abbruch nicht gemeldet" || true; say "Abbruch 2"
+  grep -q "Der alte Stand ist wieder drauf" $T/2 || fail "falsche Meldung"; [ "$a" = "$(state)" ] || fail "alter Stand nicht zurück"
+  # Karte zu voll: vorher merken, nichts anfassen
+  dd if=/dev/zero of=$S/voll bs=1m 2>/dev/null || true; say voll
   "$BIN" --install en | tee $T/4 && fail "volle Karte nicht gemeldet" || true
-  grep -q "Der alte Stand ist wieder drauf" $T/4 || fail "volle Karte: falsche Meldung"
-  [ "$a" = "$(state)" ] || fail "alter Stand nicht zurück"
-  rm $S/voll $S/voll2; card TESTSD2; say "zweite Karte"
+  grep -q "zu wenig Platz" $T/4 || fail "volle Karte: falsche Meldung"; [ "$a" = "$(state)" ] || fail "bei voller Karte verändert"
+  rm $S/voll; card TESTSD2; say "zweite Karte"
   "$BIN" --install de && fail "zwei Sender nicht gemeldet" || true ;;
 fenster)
   filled

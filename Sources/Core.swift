@@ -175,43 +175,108 @@ enum Core {
         return result
     }
 
-    static func same(_ a: URL, _ b: URL) throws -> Bool {
-        let names = try files(a)
-        guard names == (try files(b)) else { return false }
-        for name in names
-        where try Data(contentsOf: a.appendingPathComponent(name)) != Data(contentsOf: b.appendingPathComponent(name)) { return false }
-        return true
+    /// Schreibt nur den Inhalt, damit auf der FAT-Karte keine ._-Dateien aus Mac-Attributen entstehen.
+    static func write(_ data: Data, to url: URL) throws {
+        func check(_ ok: Bool) throws { if !ok { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) } }
+        let fd = open(url.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
+        try check(fd >= 0)
+        do {
+            try data.withUnsafeBytes { raw in
+                var done = 0
+                while done < raw.count {
+                    let n = Darwin.write(fd, raw.baseAddress! + done, raw.count - done)
+                    try check(n > 0)
+                    done += n
+                }
+            }
+        } catch { close(fd); throw error }
+        try check(close(fd) == 0)
     }
 
-    /// Kopiert nur Inhalte, damit auf der FAT-Karte keine ._-Dateien aus Mac-Attributen entstehen.
-    static func copyTree(_ source: URL, _ target: URL) throws {
+    /// Was sich ändern muss, damit `target` denselben Inhalt hat wie `source`.
+    struct Changes {
+        var write: [String] = [], remove: [String] = []
+        var isEmpty: Bool { write.isEmpty && remove.isEmpty }
+    }
+
+    static func changes(from source: URL, to target: URL) throws -> Changes {
+        let new = try files(source)
+        let old = fm.fileExists(atPath: target.path) ? try files(target) : []
+        var c = Changes()
+        c.remove = old.subtracting(new).sorted()
+        for name in new.sorted() {
+            if old.contains(name), try Data(contentsOf: source.appendingPathComponent(name)) == Data(contentsOf: target.appendingPathComponent(name)) { continue }
+            c.write.append(name)
+        }
+        return c
+    }
+
+    static func apply(_ c: Changes, from source: URL, to target: URL, step: (Int) throws -> Void = { _ in }) throws {
+        // Erst löschen, das schafft Platz. Alte .luac übersetzt der Sender beim nächsten Start neu.
+        for name in c.remove { try fm.removeItem(at: target.appendingPathComponent(name)) }
+        if let all = try? fm.subpathsOfDirectory(atPath: target.path) {
+            for path in all where path.hasSuffix(".luac") { try? fm.removeItem(at: target.appendingPathComponent(path)) }
+            for path in all.sorted().reversed() { rmdir(target.appendingPathComponent(path).path) }  // entfernt nur leere Ordner
+        }
         try fm.createDirectory(at: target, withIntermediateDirectories: true)
-        for path in try fm.subpathsOfDirectory(atPath: source.path).sorted() {
-            let from = source.appendingPathComponent(path), to = target.appendingPathComponent(path)
-            if isDirectory(from) { try fm.createDirectory(at: to, withIntermediateDirectories: true) }
-            else { try Data(contentsOf: from).write(to: to) }
+        var made = Set<String>()
+        for (i, name) in c.write.enumerated() {
+            try step(i)
+            let to = target.appendingPathComponent(name)
+            let dir = to.deletingLastPathComponent()
+            if made.insert(dir.path).inserted { try fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+            try write(Data(contentsOf: source.appendingPathComponent(name)), to: to)
         }
     }
 
-    static func install(_ widget: Widget, from source: URL, on radio: Radio, backup: URL) throws -> Outcome {
+    /// Reicht der Platz? Auf FAT belegt jede Datei ganze Blöcke.
+    static func checkSpace(_ c: Changes, source: URL, target: URL, radio: Radio, title: String) throws {
+        var info = statfs()
+        guard statfs(radio.scripts.path, &info) == 0 else { return }
+        let unit = max(Int(info.f_bsize), 512), free = Int(info.f_bavail) * Int(info.f_bsize)
+        func size(_ url: URL) -> Int {
+            let bytes = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
+            return (bytes + unit - 1) / unit * unit
+        }
+        let needed = c.write.reduce(0) { $0 + size(source.appendingPathComponent($1)) }
+        let freed = (c.write + c.remove).reduce(0) { $0 + size(target.appendingPathComponent($1)) }
+        if needed - freed + 1_000_000 > free {
+            throw Failure("Auf der Karte ist zu wenig Platz für \(title). An diesem Widget wurde nichts geändert.")
+        }
+    }
+
+    static func install(_ widget: Widget, from source: URL, on radio: Radio, backup: URL,
+                        progress: (Int, Int) -> Void) throws -> Outcome {
         let target = radio.scripts.appendingPathComponent(widget.folder)
         let saved = backup.appendingPathComponent(widget.folder)
         let existed = fm.fileExists(atPath: target.path)
+        let todo = try changes(from: source, to: target)
+        if todo.isEmpty { return .current }
+        try checkSpace(todo, source: source, target: target, radio: radio, title: widget.title)
         if existed {
-            if try same(source, target) { return .current }
-            try copyTree(target, saved)
-            guard try same(target, saved) else { throw Failure("Sicherung von \(widget.title) fehlgeschlagen. Am Widget wurde nichts geändert.") }
+            try apply(changes(from: target, to: saved), from: target, to: saved)
+            guard try changes(from: target, to: saved).isEmpty else {
+                throw Failure("Sicherung von \(widget.title) fehlgeschlagen. Am Widget wurde nichts geändert.")
+            }
         }
+        let failAt = env["XW_FAILAT"].flatMap { Int($0) }  // nur für den Test
         do {
-            if existed { try fm.removeItem(at: target) }
-            try copyTree(source, target)
-            guard try same(source, target) else { throw Failure("Kopie unvollständig") }
+            try apply(todo, from: source, to: target) { i in
+                if i == failAt { throw Failure("Testabbruch.") }
+                if i % 20 == 0 { progress(i, todo.write.count) }
+            }
+            guard try changes(from: source, to: target).isEmpty else { throw Failure("Kopie unvollständig.") }
         } catch {
             let reason = error.localizedDescription
-            try? fm.removeItem(at: target)
-            guard existed else { throw Failure("\(widget.title) ließ sich nicht kopieren: \(reason)") }
-            do { try copyTree(saved, target) } catch {
-                throw Failure("\(widget.title) ließ sich nicht kopieren: \(reason) Der alte Stand liegt nur noch in den Sicherungen.")
+            guard existed else {
+                try? fm.removeItem(at: target)
+                throw Failure("\(widget.title) ließ sich nicht kopieren: \(reason)")
+            }
+            do {
+                try apply(changes(from: saved, to: target), from: saved, to: target)
+                guard try changes(from: saved, to: target).isEmpty else { throw Failure("") }
+            } catch {
+                throw Failure("\(widget.title) ließ sich nicht kopieren: \(reason) Der alte Stand liegt in den Sicherungen (Menü Ablage).")
             }
             throw Failure("\(widget.title) ließ sich nicht kopieren: \(reason) Der alte Stand ist wieder drauf.")
         }
@@ -219,13 +284,13 @@ enum Core {
     }
 
     /// Erst alles laden und prüfen, dann erst den Sender anfassen.
-    static func updateAll(lang: String, radio: Radio, progress: @Sendable (String) async -> Void) async throws -> [(Widget, Version, Outcome)] {
+    static func updateAll(lang: String, radio: Radio, progress: @escaping @Sendable (String) -> Void) async throws -> [(Widget, Version, Outcome)] {
         let temp = fm.temporaryDirectory.appendingPathComponent("x-widgets-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: temp) }
         var ready: [(Widget, Package, URL)] = []
         do {
             for widget in Widget.all {
-                await progress("Lade \(widget.title) …")
+                progress("Lade \(widget.title) …")
                 let package = try await newest(widget, lang: lang)
                 ready.append((widget, package, try await download(widget, package, to: temp)))
             }
@@ -239,8 +304,10 @@ enum Core {
         let backup = backupRoot.appendingPathComponent(stamp.string(from: Date()))
         var result: [(Widget, Version, Outcome)] = []
         for (widget, package, source) in ready {
-            await progress("Kopiere \(widget.title) …")
-            result.append((widget, package.version, try install(widget, from: source, on: radio, backup: backup)))
+            progress("Kopiere \(widget.title) …")
+            result.append((widget, package.version, try install(widget, from: source, on: radio, backup: backup) { i, n in
+                progress("Kopiere \(widget.title) … \(i) von \(n) Dateien")
+            }))
         }
         sync()
         return result
