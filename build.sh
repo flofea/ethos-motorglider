@@ -16,6 +16,12 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 cp Info.plist "$APP/Contents/"
+# Wie bei den X-Widgets: volle Nummer (27.1.0-dev1) in der App, im System nur 27.1.0
+VERSION=$(cat VERSION)
+[[ "$VERSION" =~ ^[0-9]{2}\.[0-9]+\.[0-9]+(-(dev|RC)[1-9][0-9]*)?$ ]] || { echo "VERSION ungültig: $VERSION"; exit 1; }
+plutil -replace CFBundleShortVersionString -string "${VERSION%%-*}" "$APP/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD 2>/dev/null || echo 1)" "$APP/Contents/Info.plist"
+plutil -replace XWVersion -string "$VERSION" "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 codesign --verify --strict "$APP"
-ditto -c -k --keepParent "$APP" build/X-Widgets-Updater.zip
+ditto -c -k --keepParent "$APP" "build/x-widgets-updater-$VERSION.zip"

@@ -306,6 +306,7 @@ struct ContentView: View {
                 .fixedSize().disabled(model.busy)
                 Button("Repos …") { model.editing = true }.disabled(model.busy)
                 Spacer()
+                Text(Core.appVersion).font(.caption).foregroundStyle(.tertiary)
                 Button(allCurrent ? "Alles aktuell" : "Alle aktualisieren") { Task { await model.update(model.pending) } }
                     .buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
                     .disabled(model.busy || model.found == nil || model.pending.isEmpty)
@@ -331,6 +332,11 @@ struct UpdaterApp: App {
         }
         .windowResizability(.contentSize)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("Über X-Widgets Updater") {
+                    NSApplication.shared.orderFrontStandardAboutPanel(options: [.applicationVersion: Core.appVersion, .version: ""])
+                }
+            }
             CommandGroup(replacing: .appSettings) {
                 Button("Repos …") { model.editing = true }.keyboardShortcut(",").disabled(model.busy)
             }

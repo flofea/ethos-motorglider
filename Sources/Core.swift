@@ -71,6 +71,7 @@ enum Core {
     static var fm: FileManager { .default }
     static let env = ProcessInfo.processInfo.environment
     static let api = env["XW_API"] ?? "https://api.github.com/repos"
+    static let appVersion = Bundle.main.object(forInfoDictionaryKey: "XWVersion") as? String ?? ""
     static let backupRoot = fm.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/X-Widgets/Sicherungen")
 
