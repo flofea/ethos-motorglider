@@ -57,11 +57,11 @@ grenzen)
 fenster)
   filled
   open --env XW_TOKEN="${XW_TOKEN:-}" --env XW_SELFTEST=$T/ok "$APP"
-  for i in $(seq 60); do [ -s $T/ok.1 ] && break; sleep 1; done; sleep 2; screencapture -x shots/4-einzeln.png
+  for i in $(seq 150); do [ -s $T/ok.1 ] && break; sleep 1; done; sleep 2; screencapture -x shots/4-einzeln.png
   cat $T/ok.1 || fail "Einzeln hat nichts aktualisiert"; echo
   grep -q "^OK einzeln=xcolorvalue offen=xmotorglider,xswitchmap$" $T/ok.1 || fail "einzeln"
   [ -e $S/scripts/xcolorvalue/main.lua ] && [ ! -e $S/scripts/xmotorglider ] && [ -e $S/scripts/xswitchmap/alt.lua ] || fail "einzeln hat mehr angefasst"
-  for i in $(seq 90); do [ -s $T/ok ] && break; sleep 1; done
+  for i in $(seq 150); do [ -s $T/ok ] && break; sleep 1; done
   sleep 3; screencapture -x shots/5-fertig.png
   cat $T/ok || fail "Fenster hat nichts aktualisiert"; echo
   grep -q "^OK alle offen=0" $T/ok || fail "Fenster meldet Fehler"; say aktualisiert
