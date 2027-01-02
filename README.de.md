@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="96" alt="Icon XMotorGlider">
+
 # XMotorGlider
 
 [English](README.md) | **Deutsch**
